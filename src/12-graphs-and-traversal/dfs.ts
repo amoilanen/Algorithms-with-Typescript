@@ -64,14 +64,16 @@ export interface DFSResult<T> {
  *
  * ### Complexity
  * - Time:  O(V + E)
- * - Space: O(V)
+ * - Space: O(V + E): the output `edges`, and the neighbor arrays held by the
+ *   running calls of `visit` (copies made by `getNeighbors`).
  *
  * @param graph       The graph to search.
- * @param startOrder  Optional array specifying the order in which source
- *                    vertices are considered. Useful for algorithms that
- *                    require a specific vertex ordering (e.g., DFS-based
- *                    topological sort uses reverse finish-time order for
- *                    the second pass of Kosaraju's algorithm).
+ * @param startOrder  Optional array specifying the order in which the outer
+ *                    loop tries vertices as roots of new DFS trees. Useful
+ *                    for algorithms that require a specific vertex ordering
+ *                    (e.g., the second pass of Kosaraju's strongly connected
+ *                    components algorithm takes the vertices in decreasing
+ *                    order of their finish times from the first pass).
  *                    Defaults to the order returned by `graph.getVertices()`.
  */
 export function dfs<T>(graph: Graph<T>, startOrder?: T[]): DFSResult<T> {
@@ -107,8 +109,9 @@ export function dfs<T>(graph: Graph<T>, startOrder?: T[]): DFSResult<T> {
           edges.push({ from: u, to: v, type: 'cross' });
         }
       }
-      // For undirected graphs, finished + not-parent edges are not classified
-      // (they are the reverse traversal of an already-classified tree edge).
+      // For undirected graphs, an edge to a finished vertex is not classified:
+      // it is the second traversal of a back edge that the finished vertex
+      // (a descendant of u) already recorded.
     }
 
     finish.set(u, time++);

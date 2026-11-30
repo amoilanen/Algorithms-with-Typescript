@@ -21,17 +21,9 @@ function buildTriangle(): Graph<string> {
 }
 
 /**
- * Build a larger graph for cross-checking.
- *
- *   1 ---4--- 2
- *   |  \      |  \
- *   8    2    6    7
- *   |      \  |      \
- *   8        3 ---4--- 4
- *   | \    / |  \      /
- *   1    7  2    4   9
- *   |  /    |      \/
- *   7 ---6-- 6 --10- 5
+ * Build a larger graph for cross-checking: the graph of `buildCLRSGraph` in
+ * kruskal.test.ts with the vertices renamed A→1, B→2, C→3, D→4, E→5, F→6,
+ * G→7, H→8. Its MST has weight 28.
  */
 function buildLargerGraph(): Graph<number> {
   const g = new Graph<number>(false);
@@ -64,6 +56,7 @@ describe('prim', () => {
     const result = prim(g);
 
     expect(result.edges).toHaveLength(7);
+    expect(result.weight).toBe(28);
 
     const computedWeight = result.edges.reduce((sum, e) => sum + e.weight, 0);
     expect(computedWeight).toBe(result.weight);
@@ -133,6 +126,20 @@ describe('prim', () => {
 
     expect(result.edges).toHaveLength(2);
     expect(result.weight).toBe(2);
+  });
+
+  it('handles negative edge weights', () => {
+    const g = new Graph<string>(false);
+    g.addEdge('A', 'B', -2);
+    g.addEdge('B', 'C', -5);
+    g.addEdge('A', 'C', 1);
+    g.addEdge('C', 'D', 0);
+    g.addEdge('B', 'D', -1);
+    const result = prim(g, 'A');
+
+    // A–B (-2), B–C (-5), B–D (-1).
+    expect(result.edges).toHaveLength(3);
+    expect(result.weight).toBe(-8);
   });
 
   it('throws for a directed graph', () => {

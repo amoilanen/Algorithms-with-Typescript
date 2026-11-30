@@ -82,7 +82,8 @@ export function minCoinChange(
  * - Time:  O(amount × denominations.length)
  * - Space: O(amount)
  *
- * @param denominations  Positive integer coin values.
+ * @param denominations  Distinct positive integer coin values (a value listed
+ *                       twice would make some combinations count twice).
  * @param amount         Non-negative target amount.
  * @returns The number of distinct ways to make change.
  * @throws {RangeError} If `amount` is negative.

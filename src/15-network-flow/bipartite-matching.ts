@@ -9,14 +9,16 @@
  * maximum matching.
  *
  * The reduction preserves the structure of the matching: each augmenting path
- * in the flow network corresponds to either adding a new matched edge or
- * swapping an existing one (an augmenting path in matching terminology).
+ * in the flow network increases the matching by one pair, possibly
+ * reassigning some already matched left vertices on the way (an augmenting
+ * path in matching terminology).
  *
  * ### Complexity
- * - Time:  O(V · E) — Edmonds-Karp on a unit-capacity network terminates
- *          in O(V) augmenting path iterations, each taking O(E) via BFS.
- *          More precisely, O(E · √V) via Hopcroft-Karp, but we use the
- *          simpler Edmonds-Karp reduction here.
+ * With V = |L| + |R| and E the number of bipartite edges:
+ * - Time:  O(V · (V + E)) — at most min(|L|, |R|) augmentations, since each
+ *          adds one unit of flow, plus one final search, each a BFS taking
+ *          O(V + E) time. This is O(V · E) when no vertex is isolated.
+ *          (The Hopcroft-Karp algorithm, not used here, needs O(E · √V).)
  * - Space: O(V + E) for the flow network.
  *
  * @module
@@ -72,7 +74,11 @@ export function bipartiteMatching<L, R>(
   }
 
   // Build the flow network edges.
-  const flowEdges: { from: FlowVertex<L, R>; to: FlowVertex<L, R>; capacity: number }[] = [];
+  const flowEdges: {
+    from: FlowVertex<L, R>;
+    to: FlowVertex<L, R>;
+    capacity: number;
+  }[] = [];
 
   // Source → each left vertex (capacity 1).
   for (const lv of leftVertices.values()) {
@@ -96,18 +102,11 @@ export function bipartiteMatching<L, R>(
   // Run Edmonds-Karp on the flow network.
   const result = edmondsKarp(flowEdges, source, sink);
 
-  // Extract the matching from flow edges: edges from left to right with flow = 1.
+  // Extract the matching: edges from left to right with flow = 1.
   const matches: [L, R][] = [];
-  for (const fe of result.flowEdges) {
-    if (
-      fe.flow === 1 &&
-      (fe.from as FlowVertex<L, R>).kind === 'left' &&
-      (fe.to as FlowVertex<L, R>).kind === 'right'
-    ) {
-      matches.push([
-        (fe.from as FlowVertex<L, R> & { kind: 'left'; value: L }).value,
-        (fe.to as FlowVertex<L, R> & { kind: 'right'; value: R }).value,
-      ]);
+  for (const { from, to, flow } of result.flowEdges) {
+    if (flow === 1 && from.kind === 'left' && to.kind === 'right') {
+      matches.push([from.value, to.value]);
     }
   }
 

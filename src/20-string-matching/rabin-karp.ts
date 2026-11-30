@@ -10,11 +10,12 @@
  *
  *   h(s[i+1..i+m]) = ( d · ( h(s[i..i+m-1]) − s[i] · d^(m−1) ) + s[i+m] ) mod q
  *
- * where d is the alphabet size and q is a large prime.
+ * where d is the base of the hash and q is a large prime.
  *
  * Time complexity:
- *   - Expected O(n + m) when hash collisions are rare.
- *   - Worst case O(n·m) if every window produces a collision (pathological input).
+ *   - Expected O(n + m) when the pattern occurs O(1) times and hash values
+ *     behave like random numbers; each occurrence adds O(m) for verification.
+ *   - Worst case O(n·m), e.g. when every window is an occurrence or a collision.
  * Space complexity: O(1) beyond the output array.
  *
  * @module
@@ -35,10 +36,10 @@ export function rabinKarp(text: string, pattern: string): number[] {
   if (m === 0) return result;
   if (m > n) return result;
 
-  // A large prime to reduce collisions.  Chosen so that d * q does not
-  // overflow Number.MAX_SAFE_INTEGER (2^53 − 1).  With d = 256 and
-  // q < 2^40 the products fit comfortably.
-  const d = 256; // alphabet size (extended ASCII)
+  // Every intermediate value below stays under 2^46, far from 2^53, above
+  // which JavaScript numbers no longer represent all integers exactly:
+  // hashes are below q < 2^30 and character codes below 2^16.
+  const d = 256; // base (the size of the extended ASCII alphabet)
   const q = 1_000_000_007; // prime modulus
 
   // Precompute d^(m-1) mod q — the weight of the highest-order character
@@ -71,18 +72,16 @@ export function rabinKarp(text: string, pattern: string): number[] {
       }
     }
 
-    // Compute the hash for the next window by removing the leading character
-    // and adding the trailing character
+    // Compute the hash for the next window in two steps, reducing after each
     if (i < n - m) {
-      windowHash =
-        ((windowHash - text.charCodeAt(i) * h) * d +
-          text.charCodeAt(i + m)) %
-        q;
-
+      // Drop the leading character text[i]
+      windowHash = (windowHash - text.charCodeAt(i) * h) % q;
       // JavaScript's % can return negative values; ensure non-negative
       if (windowHash < 0) {
         windowHash += q;
       }
+      // Shift by one digit and append the trailing character text[i + m]
+      windowHash = (windowHash * d + text.charCodeAt(i + m)) % q;
     }
   }
 

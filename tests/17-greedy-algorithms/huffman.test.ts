@@ -75,6 +75,49 @@ describe('buildHuffmanTree', () => {
     expect(tree.freq).toBe(100);
   });
 
+  it('builds the tree of the book example', () => {
+    const freqs = new Map([
+      ['f', 5],
+      ['a', 9],
+      ['b', 12],
+      ['c', 13],
+      ['d', 16],
+      ['e', 45],
+    ]);
+    const table = buildCodeTable(buildHuffmanTree(freqs));
+    expect(Object.fromEntries(table)).toEqual({
+      e: '0',
+      b: '100',
+      c: '101',
+      f: '1100',
+      a: '1101',
+      d: '111',
+    });
+    let totalBits = 0;
+    for (const [ch, freq] of freqs) totalBits += freq * table.get(ch)!.length;
+    expect(totalBits).toBe(224);
+  });
+
+  it('gives the same total length however ties are broken', () => {
+    // Frequencies of 'abracadabra': three nodes of frequency 2 tie after
+    // the first merge. Inserting in different orders breaks the ties
+    // differently, but the total length is always optimal (23 bits).
+    const freq: Record<string, number> = { a: 5, b: 2, r: 2, c: 1, d: 1 };
+    const orders = ['abrcd', 'dcrba', 'racbd', 'cdbra'];
+    const tables = orders.map((order) =>
+      buildCodeTable(
+        buildHuffmanTree(new Map([...order].map((ch) => [ch, freq[ch]!]))),
+      ),
+    );
+    for (const table of tables) {
+      let totalBits = 0;
+      for (const [ch, code] of table) totalBits += freq[ch]! * code.length;
+      expect(totalBits).toBe(23);
+    }
+    // The trees themselves differ: 'b' gets a 3-bit code in one, 2 in another.
+    expect(new Set(tables.map((t) => t.get('b')!.length)).size).toBe(2);
+  });
+
   it('contains all characters as leaves', () => {
     const freqs = new Map([
       ['x', 1],
@@ -218,6 +261,37 @@ describe('huffmanDecode', () => {
       const truncated = longestCode.slice(0, -1);
       expect(() => huffmanDecode(truncated, tree)).toThrow();
     }
+  });
+
+  it('throws on a character other than 0 and 1', () => {
+    const tree = buildHuffmanTree(
+      new Map([
+        ['a', 5],
+        ['b', 9],
+      ]),
+    );
+    expect(() => huffmanDecode('01x', tree)).toThrow();
+    expect(() =>
+      huffmanDecode('1', buildHuffmanTree(new Map([['a', 1]]))),
+    ).toThrow();
+  });
+
+  it('decodes the book example "100110" with a = 0, b = 10, c = 11', () => {
+    // Frequencies without ties that yield exactly that code: b and c are
+    // merged first (b on the left), then a (left) with the node (b, c).
+    const tree = buildHuffmanTree(
+      new Map([
+        ['a', 4],
+        ['b', 2],
+        ['c', 3],
+      ]),
+    );
+    expect(Object.fromEntries(buildCodeTable(tree))).toEqual({
+      a: '0',
+      b: '10',
+      c: '11',
+    });
+    expect(huffmanDecode('100110', tree)).toBe('baca');
   });
 
   it('decodes empty encoded string to empty output', () => {

@@ -9,7 +9,8 @@ import { Graph } from './graph';
  *
  * ### Complexity
  * - Time:  O(V + E)
- * - Space: O(V)
+ * - Space: O(V + E), because every running call of `visit` holds the copy of
+ *   its neighbor list that `getNeighbors` returned.
  *
  * @returns `true` if the directed graph contains at least one cycle.
  */
@@ -58,7 +59,8 @@ export function hasDirectedCycle<T>(graph: Graph<T>): boolean {
  *
  * ### Complexity
  * - Time:  O(V + E)
- * - Space: O(V)
+ * - Space: O(V + E), because every running call of `visit` holds the copy of
+ *   its neighbor list that `getNeighbors` returned.
  *
  * @returns `true` if the undirected graph contains at least one cycle.
  */

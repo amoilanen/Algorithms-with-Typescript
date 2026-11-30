@@ -70,6 +70,22 @@ describe('setCover', () => {
     }
   });
 
+  it('reproduces the worked example of the chapter', () => {
+    const universe = new Set([1, 2, 3, 4, 5, 6]);
+    const subsets = [
+      new Set([1, 2, 3]), // S1
+      new Set([2, 4]), // S2
+      new Set([3, 4, 5]), // S3
+      new Set([5, 6]), // S4
+    ];
+
+    // Iteration 1: S1 and S3 tie with 3; iteration 2: S3 and S4 tie
+    // with 2; ties go to the lower index. Iteration 3: S4.
+    const result = setCover(universe, subsets);
+    expect(result.selectedIndices).toEqual([0, 2, 3]);
+    expect(result.count).toBe(3);
+  });
+
   // ── Approximation ratio ────────────────────────────────────────────
 
   it('uses at most O(ln n) * OPT subsets on a known instance', () => {

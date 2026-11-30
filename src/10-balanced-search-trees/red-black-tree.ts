@@ -1,5 +1,6 @@
 import type { Comparator } from '../types';
 import { numberComparator } from '../types';
+import { Queue } from '../07-arrays-linked-lists-stacks-queues/queue';
 
 /** Node color in a red-black tree. */
 export enum Color {
@@ -80,30 +81,34 @@ export class RedBlackTree<T> {
 
   /**
    * Insert a value into the red-black tree.
-   * Duplicates are allowed and placed in the right subtree.
+   * Returns true if the value was inserted, or false if it was already
+   * present, in which case the tree is left unchanged.
    */
-  insert(value: T): void {
-    const z = new RBNode<T>(value, this.NIL, Color.Red);
-    this.count++;
-
+  insert(value: T): boolean {
     let y = this.NIL;
     let x = this.root;
+    let cmp = 0;
 
     while (x !== this.NIL) {
+      cmp = this.compare(value, x.value);
+      if (cmp === 0) return false; // already in the tree
       y = x;
-      x = this.compare(value, x.value) < 0 ? x.left : x.right;
+      x = cmp < 0 ? x.left : x.right;
     }
-    z.parent = y;
 
+    const z = new RBNode<T>(value, this.NIL, Color.Red);
+    z.parent = y;
     if (y === this.NIL) {
       this.root = z;
-    } else if (this.compare(value, y.value) < 0) {
+    } else if (cmp < 0) {
       y.left = z;
     } else {
       y.right = z;
     }
+    this.count++;
 
     this.insertFixup(z);
+    return true;
   }
 
   /**
@@ -150,7 +155,9 @@ export class RedBlackTree<T> {
   }
 
   /**
-   * Find the in-order successor (smallest value strictly greater).
+   * Find the in-order successor: the smallest value in the tree that is
+   * greater than `value`.  Returns undefined if no successor exists or the
+   * value is not in the tree.
    */
   successor(value: T): T | undefined {
     const node = this.search(value);
@@ -160,7 +167,9 @@ export class RedBlackTree<T> {
   }
 
   /**
-   * Find the in-order predecessor (largest value strictly less).
+   * Find the in-order predecessor: the largest value in the tree that is
+   * less than `value`.  Returns undefined if no predecessor exists or the
+   * value is not in the tree.
    */
   predecessor(value: T): T | undefined {
     const node = this.search(value);
@@ -194,12 +203,13 @@ export class RedBlackTree<T> {
   levelOrder(): T[] {
     if (this.root === this.NIL) return [];
     const result: T[] = [];
-    const queue: RBNode<T>[] = [this.root];
-    while (queue.length > 0) {
-      const node = queue.shift()!;
+    const queue = new Queue<RBNode<T>>();
+    queue.enqueue(this.root);
+    while (!queue.isEmpty) {
+      const node = queue.dequeue()!;
       result.push(node.value);
-      if (node.left !== this.NIL) queue.push(node.left);
-      if (node.right !== this.NIL) queue.push(node.right);
+      if (node.left !== this.NIL) queue.enqueue(node.left);
+      if (node.right !== this.NIL) queue.enqueue(node.right);
     }
     return result;
   }
@@ -213,10 +223,14 @@ export class RedBlackTree<T> {
   }
 
   /**
-   * Verify all five red-black properties.  Returns true if the tree is a
-   * valid red-black tree.  Useful in tests.
+   * Verify the red-black properties.  Returns true if the tree is a valid
+   * red-black tree.  Useful in tests.  (Property 1 holds by the type of
+   * `color`.)
    */
   verify(): boolean {
+    // Property 3: every leaf is the sentinel, which must be black
+    if (this.NIL.color !== Color.Black) return false;
+
     // Property 2: root is black
     if (this.root !== this.NIL && this.root.color !== Color.Black) return false;
 
@@ -287,18 +301,18 @@ export class RedBlackTree<T> {
       if (node.parent === node.parent.parent.left) {
         const uncle = node.parent.parent.right;
         if (uncle.color === Color.Red) {
-          // Case 1: uncle is red — recolor
+          // Case 1: uncle is red, recolor and move up
           node.parent.color = Color.Black;
           uncle.color = Color.Black;
           node.parent.parent.color = Color.Red;
           node = node.parent.parent;
         } else {
           if (node === node.parent.right) {
-            // Case 2: node is right child — left rotate to reduce to case 3
+            // Case 2: node is a right child, rotate it into Case 3
             node = node.parent;
             this.rotateLeft(node);
           }
-          // Case 3: node is left child — right rotate grandparent
+          // Case 3: node is a left child, rotate the grandparent
           node.parent.color = Color.Black;
           node.parent.parent.color = Color.Red;
           this.rotateRight(node.parent.parent);
@@ -347,20 +361,23 @@ export class RedBlackTree<T> {
     let x: RBNode<T>;
 
     if (z.left === this.NIL) {
+      // Cases 1 and 2a: no left child, replace with right child (maybe NIL)
       x = z.right;
       this.transplant(z, z.right);
     } else if (z.right === this.NIL) {
+      // Case 2b: no right child, replace with left child
       x = z.left;
       this.transplant(z, z.left);
     } else {
-      // Two children — use in-order successor
+      // Case 3: two children, y is the in-order successor
       y = this.minNode(z.right);
       yOriginalColor = y.color;
       x = y.right;
       if (y.parent === z) {
-        // x might be NIL; set its parent for fixup
+        // Case 3a: x might be NIL; set its parent for the fixup
         x.parent = y;
       } else {
+        // Case 3b: successor lies deeper, detach it first
         this.transplant(y, y.right);
         y.right = z.right;
         y.right.parent = y;
@@ -502,8 +519,9 @@ export class RedBlackTree<T> {
   }
 
   /**
-   * Verify red-black properties rooted at `node`.
-   * Returns the black-height if valid, or −1 if any property is violated.
+   * Verify Properties 4 and 5 in the subtree rooted at `node`.
+   * Returns the number of black nodes on every path from `node` down to a
+   * NIL, counting `node` but not the NIL, or −1 if a property is violated.
    */
   private verifyNode(node: RBNode<T>): number {
     if (node === this.NIL) return 0;

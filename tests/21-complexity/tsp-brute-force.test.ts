@@ -154,6 +154,52 @@ describe('tspBruteForce', () => {
     ];
     const result = tspBruteForce(dist);
     expect(result.distance).toBe(80);
+    // Book trace: the permutations of [1, 2, 3] are generated in the order
+    // [1,2,3] [2,1,3] [3,1,2] [1,3,2] [2,3,1] [3,2,1]; the first tour of
+    // cost 80 is [1,3,2], and the tie at [2,3,1] does not replace it.
+    expect(result.tour).toEqual([0, 1, 3, 2]);
+  });
+
+  // ── Agreement with an independent exhaustive search ───────────────
+
+  it('agrees with a simple recursive enumeration on random matrices', () => {
+    // Exhaustive search that tries every unused city at every position.
+    function reference(dist: number[][]): number {
+      const n = dist.length;
+      const used = new Array<boolean>(n).fill(false);
+      used[0] = true;
+      let best = Infinity;
+      function extend(last: number, count: number, cost: number): void {
+        if (count === n) {
+          best = Math.min(best, cost + dist[last]![0]!);
+          return;
+        }
+        for (let city = 1; city < n; city++) {
+          if (!used[city]) {
+            used[city] = true;
+            extend(city, count + 1, cost + dist[last]![city]!);
+            used[city] = false;
+          }
+        }
+      }
+      extend(0, 1, 0);
+      return best;
+    }
+
+    let seed = 2024;
+    const random = (): number => {
+      seed = (seed * 1103515245 + 12345) % 2147483648;
+      return Math.floor(seed / 65536) % 100;
+    };
+    for (let n = 3; n <= 8; n++) {
+      for (let trial = 0; trial < 20; trial++) {
+        // Asymmetric integer weights, so every direction of a tour counts.
+        const dist = Array.from({ length: n }, (_, i) =>
+          Array.from({ length: n }, (_, j) => (i === j ? 0 : 1 + random())),
+        );
+        expect(tspBruteForce(dist).distance).toBe(reference(dist));
+      }
+    }
   });
 
   // ── Error handling ────────────────────────────────────────────────

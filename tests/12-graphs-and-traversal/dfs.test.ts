@@ -38,6 +38,56 @@ describe('DFS', () => {
       }
     });
 
+    it('should reproduce the trace in the book', () => {
+      // Chapter 12, "Depth-first search (DFS)", trace from vertex 1.
+      const g = buildDirectedGraph();
+      const result = dfs(g);
+      expect(result.order).toEqual([1, 2, 3, 6, 5, 4]);
+      expect(Object.fromEntries(result.discovery)).toEqual({
+        1: 0,
+        2: 1,
+        3: 2,
+        6: 3,
+        5: 4,
+        4: 9,
+      });
+      expect(Object.fromEntries(result.finish)).toEqual({
+        5: 5,
+        6: 6,
+        3: 7,
+        2: 8,
+        4: 10,
+        1: 11,
+      });
+      expect(result.edges.map((e) => `${e.from}->${e.to}:${e.type}`)).toEqual([
+        '1->2:tree',
+        '2->3:tree',
+        '3->6:tree',
+        '6->5:tree',
+        '1->4:tree',
+        '4->5:cross',
+      ]);
+    });
+
+    it('should classify the extra edges 5→2 and 1→5 of the book as back and forward', () => {
+      // Adding the edges last leaves every time stamp unchanged.
+      const g = buildDirectedGraph();
+      g.addEdge(5, 2);
+      g.addEdge(1, 5);
+      const before = dfs(buildDirectedGraph());
+      const result = dfs(g);
+      expect(result.discovery).toEqual(before.discovery);
+      expect(result.finish).toEqual(before.finish);
+      const type = (from: number, to: number) =>
+        result.edges.find((e) => e.from === from && e.to === to)?.type;
+      expect(type(5, 2)).toBe('back');
+      expect(type(1, 5)).toBe('forward');
+      expect(type(4, 5)).toBe('cross');
+      expect(new Set(result.edges.map((e) => e.type))).toEqual(
+        new Set<EdgeType>(['tree', 'back', 'forward', 'cross']),
+      );
+    });
+
     it('should satisfy the parenthesis theorem', () => {
       const g = buildDirectedGraph();
       const result = dfs(g);
@@ -140,6 +190,24 @@ describe('DFS', () => {
       for (const t of edgeTypes) {
         expect(['tree', 'back']).toContain(t);
       }
+    });
+
+    it('should record every undirected edge exactly once', () => {
+      // Square 1-2-3-4-1 with the chord 1-3: 3 tree edges, 2 back edges.
+      const g = new Graph<number>();
+      g.addEdge(1, 2);
+      g.addEdge(2, 3);
+      g.addEdge(3, 4);
+      g.addEdge(4, 1);
+      g.addEdge(1, 3);
+      const result = dfs(g);
+      expect(result.edges).toHaveLength(g.edgeCount);
+      const keys = result.edges.map((e) =>
+        [e.from, e.to].sort((a, b) => a - b).join('-'),
+      );
+      expect(new Set(keys).size).toBe(g.edgeCount);
+      expect(result.edges.filter((e) => e.type === 'tree')).toHaveLength(3);
+      expect(result.edges.filter((e) => e.type === 'back')).toHaveLength(2);
     });
 
     it('should not classify parent edge as back edge', () => {

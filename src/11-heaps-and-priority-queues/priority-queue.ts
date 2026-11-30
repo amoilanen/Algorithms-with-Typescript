@@ -9,6 +9,11 @@ export interface PQEntry<T> {
   priority: number;
 }
 
+/** Orders entries by ascending priority: lower numbers are dequeued first. */
+function byPriority<T>(a: PQEntry<T>, b: PQEntry<T>): number {
+  return a.priority - b.priority;
+}
+
 /**
  * A generic priority queue backed by a {@link BinaryHeap}.
  *
@@ -21,18 +26,19 @@ export interface PQEntry<T> {
  * | enqueue         | O(log n)  |
  * | dequeue         | O(log n)  |
  * | peek            | O(1)      |
- * | changePriority  | O(n + log n) — linear scan to find, then sift |
+ * | changePriority  | O(n)      |
  * | size / isEmpty  | O(1)      |
  *
  * Note: `changePriority` performs a linear scan to locate the entry by
- * value identity. For O(log n) decrease-key with a handle-based API,
- * use {@link BinaryHeap} directly with an index map.
+ * value identity and then rebuilds the heap, so it takes O(n) time. An
+ * O(log n) version would need a map from values to heap indices, updated
+ * on every swap, which {@link BinaryHeap} does not maintain.
  */
 export class PriorityQueue<T> {
   private heap: BinaryHeap<PQEntry<T>>;
 
   constructor() {
-    this.heap = new BinaryHeap<PQEntry<T>>((a, b) => a.priority - b.priority);
+    this.heap = new BinaryHeap<PQEntry<T>>(byPriority);
   }
 
   // ── Public API ──────────────────────────────────────────────────
@@ -75,10 +81,10 @@ export class PriorityQueue<T> {
   }
 
   /**
-   * Change the priority of the first entry whose value satisfies
-   * `Object.is(entry.value, value)`.
+   * Change the priority of the first entry (in heap-array order) whose
+   * value satisfies `Object.is(entry.value, value)`.
    *
-   * Time: O(n) scan + O(log n) rebuild = O(n)
+   * Time: O(n) scan + O(n) rebuild (Floyd's build-heap) = O(n)
    *
    * @returns `true` if the value was found and updated, `false` otherwise.
    */
@@ -90,7 +96,7 @@ export class PriorityQueue<T> {
     if (idx === -1) return false;
 
     arr[idx] = { value, priority: newPriority };
-    this.heap = BinaryHeap.from<PQEntry<T>>(arr, (a, b) => a.priority - b.priority);
+    this.heap = BinaryHeap.from(arr, byPriority);
     return true;
   }
 

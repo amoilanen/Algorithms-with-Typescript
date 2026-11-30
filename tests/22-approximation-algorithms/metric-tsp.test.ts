@@ -160,6 +160,42 @@ describe('metricTSP', () => {
     expect(approx.distance).toBeLessThanOrEqual(2 * optimal.distance + 1e-9);
   });
 
+  // ── Worked examples from the chapter ───────────────────────────────
+
+  it('reproduces the unit-square example of the chapter', () => {
+    //  1 --- 2
+    //  |     |
+    //  0 --- 3
+    const dist = euclideanMatrix([
+      [0, 0],
+      [0, 1],
+      [1, 1],
+      [1, 0],
+    ]);
+    const approx = metricTSP(dist);
+    expect(approx.tour).toEqual([0, 1, 2, 3]);
+    expect(approx.distance).toBeCloseTo(4, 10);
+    expect(tspBruteForce(dist).distance).toBeCloseTo(4, 10);
+  });
+
+  it('reproduces the 3x2 grid example of the chapter', () => {
+    //  3 --- 4 --- 5
+    //  |     |     |
+    //  0 --- 1 --- 2
+    const dist = euclideanMatrix([
+      [0, 0],
+      [1, 0],
+      [2, 0],
+      [0, 1],
+      [1, 1],
+      [2, 1],
+    ]);
+    const approx = metricTSP(dist);
+    expect(approx.tour).toEqual([0, 1, 2, 5, 3, 4]);
+    expect(approx.distance).toBeCloseTo(6 + Math.SQRT2, 10);
+    expect(tspBruteForce(dist).distance).toBeCloseTo(6, 10);
+  });
+
   // ── Collinear points ───────────────────────────────────────────────
 
   it('handles collinear points correctly', () => {

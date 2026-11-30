@@ -1,30 +1,20 @@
 import { describe, it, expect } from 'vitest';
 import { Graph } from '../../src/12-graphs-and-traversal/graph';
 import { kruskal } from '../../src/14-minimum-spanning-trees/kruskal';
+import { prim } from '../../src/14-minimum-spanning-trees/prim';
 
 /**
- * Helper: build the classic CLRS-style example graph.
+ * Helper: build a CLRS-style example graph with 8 vertices and 12 edges.
  *
- *         4
- *    A -------- B
- *    |  \       |  \
- *  8 |    2\    | 6  \7
- *    |      \   |      \
- *    H        C -------- D
- *    | \    / |  \      /
- *  1 |  7/  2|    4\  /9
- *    |  /    |      \/
- *    G ------ F --- E
- *        6      10
- *
- * MST weight = 1+2+2+4+4+6+7+8 = ... Let's compute:
- * Known MST for this graph has weight 37.
+ * It is the example graph of Chapter 14 (vertices A–D and F–H, MST weight
+ * 19) plus a vertex E joined by D–E (9) and E–F (10). Its MST therefore
+ * has weight 19 + 9 = 28.
  */
 function buildCLRSGraph(): Graph<string> {
   const g = new Graph<string>(false);
   g.addEdge('A', 'B', 4);
   g.addEdge('A', 'H', 8);
-  g.addEdge('A', 'C', 2); // diagonal shortcut: not in classic CLRS, but let's use a well-known variant
+  g.addEdge('A', 'C', 2);
   g.addEdge('B', 'C', 6);
   g.addEdge('B', 'D', 7);
   g.addEdge('C', 'D', 4);
@@ -70,6 +60,8 @@ describe('kruskal', () => {
 
     // 8 vertices → 7 MST edges.
     expect(result.edges).toHaveLength(7);
+
+    expect(result.weight).toBe(28);
 
     // Verify the total weight by summing edges.
     const computedWeight = result.edges.reduce((sum, e) => sum + e.weight, 0);
@@ -135,13 +127,28 @@ describe('kruskal', () => {
   });
 
   it('Kruskal and Prim produce the same MST weight on a larger graph', () => {
-    // This is a basic sanity check — a more thorough cross-check is done
-    // in the combined test file.
     const g = buildCLRSGraph();
     const resultKruskal = kruskal(g);
+    const resultPrim = prim(g);
 
-    // Just verify structural invariants here.
     expect(resultKruskal.edges).toHaveLength(g.vertexCount - 1);
+    expect(resultKruskal.weight).toBe(28);
+    expect(resultPrim.weight).toBe(resultKruskal.weight);
+  });
+
+  it('handles negative edge weights', () => {
+    const g = new Graph<string>(false);
+    g.addEdge('A', 'B', -2);
+    g.addEdge('B', 'C', -5);
+    g.addEdge('A', 'C', 1);
+    g.addEdge('C', 'D', 0);
+    g.addEdge('B', 'D', -1);
+    const result = kruskal(g);
+
+    // B–C (-5), A–B (-2), B–D (-1); the tree is then complete, so C–D (0)
+    // and A–C (1) are never examined.
+    expect(result.edges).toHaveLength(3);
+    expect(result.weight).toBe(-8);
   });
 
   it('handles a graph where all edges have the same weight', () => {

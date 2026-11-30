@@ -4,8 +4,8 @@ import { bellmanFord } from '../../src/13-shortest-paths/bellman-ford';
 import { reconstructPath } from '../../src/13-shortest-paths/dijkstra';
 
 describe('Bellman-Ford', () => {
-  describe('positive weights', () => {
-    it('should find shortest paths in a graph with positive weights', () => {
+  describe('CLRS example graph (negative weights, no negative cycle)', () => {
+    it('should reproduce the trace in the book', () => {
       const g = new Graph<string>(true);
       g.addEdge('s', 't', 6);
       g.addEdge('s', 'y', 7);
@@ -18,13 +18,23 @@ describe('Bellman-Ford', () => {
       g.addEdge('z', 's', 2);
       g.addEdge('z', 'x', 7);
 
-      const { dist, hasNegativeCycle } = bellmanFord(g, 's');
+      const { dist, parent, hasNegativeCycle } = bellmanFord(g, 's');
       expect(hasNegativeCycle).toBe(false);
       expect(dist.get('s')).toBe(0);
       expect(dist.get('t')).toBe(2); // s->y->x->t = 7+(-3)+(-2) = 2
       expect(dist.get('x')).toBe(4); // s->y->x = 7+(-3) = 4
       expect(dist.get('y')).toBe(7); // s->y
       expect(dist.get('z')).toBe(-2); // s->y->x->t->z = 7+(-3)+(-2)+(-4) = -2
+      expect(reconstructPath(parent, 's', 't')).toEqual(['s', 'y', 'x', 't']);
+      expect(reconstructPath(parent, 's', 'x')).toEqual(['s', 'y', 'x']);
+      expect(reconstructPath(parent, 's', 'y')).toEqual(['s', 'y']);
+      expect(reconstructPath(parent, 's', 'z')).toEqual([
+        's',
+        'y',
+        'x',
+        't',
+        'z',
+      ]);
     });
   });
 
@@ -51,6 +61,16 @@ describe('Bellman-Ford', () => {
       g.addEdge(0, 1, 1);
       g.addEdge(1, 2, -1);
       g.addEdge(2, 0, -1); // cycle: 0->1->2->0 with total weight -1
+
+      const { hasNegativeCycle } = bellmanFord(g, 0);
+      expect(hasNegativeCycle).toBe(true);
+    });
+
+    it('should detect a negative self-loop', () => {
+      const g = new Graph<number>(true);
+      g.addEdge(0, 0, -1);
+      g.addVertex(1);
+      g.addVertex(2);
 
       const { hasNegativeCycle } = bellmanFord(g, 0);
       expect(hasNegativeCycle).toBe(true);

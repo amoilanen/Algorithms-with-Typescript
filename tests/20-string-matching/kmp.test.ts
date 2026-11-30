@@ -1,5 +1,17 @@
 import { describe, it, expect } from 'vitest';
 import { kmpSearch, computeFailure } from '../../src/20-string-matching/kmp';
+import { naiveMatch } from '../../src/20-string-matching/naive-matching';
+
+/** All nonempty strings over `alphabet` of length at most `maxLength`. */
+function allStrings(alphabet: string, maxLength: number): string[] {
+  const result: string[] = [];
+  let level = [''];
+  for (let length = 1; length <= maxLength; length++) {
+    level = level.flatMap((s) => [...alphabet].map((c) => s + c));
+    result.push(...level);
+  }
+  return result;
+}
 
 describe('computeFailure', () => {
   it('returns empty array for empty pattern', () => {
@@ -43,6 +55,22 @@ describe('computeFailure', () => {
     // a b a b
     // 0 0 1 2
     expect(computeFailure('abab')).toEqual([0, 0, 1, 2]);
+  });
+
+  it('matches the definition on every string over {a, b, c} up to length 7', () => {
+    // failure[j] = length of the longest border of pattern[0..j]
+    const longestBorder = (s: string): number => {
+      for (let k = s.length - 1; k > 0; k--) {
+        if (s.slice(0, k) === s.slice(s.length - k)) return k;
+      }
+      return 0;
+    };
+    for (const pattern of allStrings('abc', 7)) {
+      const expected = Array.from({ length: pattern.length }, (_, j) =>
+        longestBorder(pattern.slice(0, j + 1)),
+      );
+      expect(computeFailure(pattern)).toEqual(expected);
+    }
   });
 });
 
@@ -151,7 +179,20 @@ describe('kmpSearch', () => {
     expect(kmpSearch(text, 'ba')).toEqual([10000]);
   });
 
+  it('finds the match in the book trace', () => {
+    expect(kmpSearch('abababaababaca', 'ababaca')).toEqual([7]);
+  });
+
   // ── Cross-validation with other algorithms ────────────────────────
+
+  it('agrees with naive search on every text up to length 8 and pattern up to length 4 over {a, b}', () => {
+    const texts = allStrings('ab', 8);
+    for (const pattern of allStrings('ab', 4)) {
+      for (const text of texts) {
+        expect(kmpSearch(text, pattern)).toEqual(naiveMatch(text, pattern));
+      }
+    }
+  });
 
   it('produces the same results as naive search on various inputs', () => {
     const cases = [

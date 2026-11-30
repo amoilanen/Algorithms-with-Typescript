@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { rabinKarp } from '../../src/20-string-matching/rabin-karp';
+import { naiveMatch } from '../../src/20-string-matching/naive-matching';
 
 describe('rabinKarp', () => {
   // ── Basic matches ─────────────────────────────────────────────────
@@ -85,6 +86,55 @@ describe('rabinKarp', () => {
       expect(text.substring(idx, idx + pattern.length)).toBe(pattern);
     }
     expect(result).toEqual([0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28]);
+  });
+
+  it('finds the match in the book example (with a spurious hit for q = 13)', () => {
+    expect(rabinKarp('31415926', '1415')).toEqual([1]);
+  });
+
+  // ── Exact arithmetic ──────────────────────────────────────────────
+
+  it('finds matches in text with character codes above 255', () => {
+    // Computing the rolling update in one expression exceeds 2^53 for codes
+    // above about 35,000 and misses this match.
+    expect(
+      rabinKarp('안녕하세요 반갑습니다 안녕하세요', '녕하세요 반갑'),
+    ).toEqual([1]);
+    // Indices count UTF-16 code units: each emoji is two of them
+    expect(rabinKarp('I 💙 TS, 💙 TS!', '💙 TS')).toEqual([2, 9]);
+  });
+
+  it('agrees with naive matching on Korean, Chinese and emoji text', () => {
+    const alphabets = [
+      Array.from({ length: 40 }, (_, k) =>
+        String.fromCharCode(0xac00 + k * 263),
+      ),
+      Array.from({ length: 40 }, (_, k) =>
+        String.fromCharCode(0x4e00 + k * 523),
+      ),
+      ['😀', '😂', '🚀', '🌍', '🎉', '👍', '🔥', '💡'],
+    ];
+    // Park-Miller generator: seed * 48271 < 2^47, so the arithmetic is exact
+    let seed = 1;
+    const random = (): number => {
+      seed = (seed * 48271) % 2147483647;
+      return seed / 2147483647;
+    };
+    for (const alphabet of alphabets) {
+      const pick = (): string =>
+        alphabet[Math.floor(random() * alphabet.length)]!;
+      for (let m = 1; m <= 12; m++) {
+        for (let trial = 0; trial < 20; trial++) {
+          const pattern = Array.from({ length: m }, pick).join('');
+          const text = Array.from({ length: 30 }, pick).join('');
+          const k = Math.floor(random() * 20);
+          const withMatch = text.slice(0, k) + pattern + text.slice(k);
+          expect(rabinKarp(withMatch, pattern)).toEqual(
+            naiveMatch(withMatch, pattern),
+          );
+        }
+      }
+    }
   });
 
   // ── Realistic examples ────────────────────────────────────────────

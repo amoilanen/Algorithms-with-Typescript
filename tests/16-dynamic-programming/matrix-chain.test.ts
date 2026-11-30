@@ -27,6 +27,37 @@ describe('matrixChainOrder', () => {
     // Optimal cost = 15125
     const result = matrixChainOrder([30, 35, 15, 5, 10, 20, 25]);
     expect(result.minCost).toBe(15125);
+    expect(result.parenthesization).toBe('((A1(A2A3))((A4A5)A6))');
+  });
+
+  it('reproduces the book table for the CLRS example', () => {
+    const dims = [30, 35, 15, 5, 10, 20, 25];
+    const { splits } = matrixChainOrder(dims);
+    // m[i][j] is the optimal cost of the sub-chain A_i..A_j.
+    const m = (i: number, j: number) =>
+      matrixChainOrder(dims.slice(i - 1, j + 1)).minCost;
+    const expected: [number, number, number, number][] = [
+      // [i, j, m[i][j], s[i][j]]
+      [1, 2, 15750, 1],
+      [2, 3, 2625, 2],
+      [3, 4, 750, 3],
+      [4, 5, 1000, 4],
+      [5, 6, 5000, 5],
+      [1, 3, 7875, 1],
+      [2, 4, 4375, 3],
+      [3, 5, 2500, 3],
+      [4, 6, 3500, 5],
+      [1, 4, 9375, 3],
+      [2, 5, 7125, 3],
+      [3, 6, 5375, 3],
+      [1, 5, 11875, 3],
+      [2, 6, 10500, 3],
+      [1, 6, 15125, 3],
+    ];
+    for (const [i, j, cost, split] of expected) {
+      expect(m(i, j)).toBe(cost);
+      expect(splits[i]![j]).toBe(split);
+    }
   });
 
   it('solves a three-matrix example', () => {

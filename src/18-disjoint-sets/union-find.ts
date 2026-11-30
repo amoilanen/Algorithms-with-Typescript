@@ -58,7 +58,7 @@ export class UnionFind<T> {
       root = this.parent.get(root)!;
     }
 
-    // Path compression — point every node on the path directly to root.
+    // Path compression: point every node on the path directly to the root.
     let current = x;
     while (current !== root) {
       const next = this.parent.get(current)!;

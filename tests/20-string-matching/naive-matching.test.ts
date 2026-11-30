@@ -73,6 +73,10 @@ describe('naiveMatch', () => {
     expect(naiveMatch('aabaa', 'b')).toEqual([2]);
   });
 
+  it('finds no match in the book example', () => {
+    expect(naiveMatch('aabaabaac', 'aabac')).toEqual([]);
+  });
+
   // ── Realistic examples ────────────────────────────────────────────
 
   it('finds a word in a sentence', () => {

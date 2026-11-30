@@ -1,5 +1,28 @@
 import { describe, it, expect } from 'vitest';
-import { Trie } from '../../src/19-tries-and-string-data-structures/trie';
+import {
+  Trie,
+  TrieNode,
+} from '../../src/19-tries-and-string-data-structures/trie';
+
+/**
+ * The shape of a trie as a string, to compare with the drawings in the
+ * chapter: each child is written as its edge character, followed by '*'
+ * if it is an end-of-word node and by its own children in parentheses.
+ * Reads the private root field.
+ */
+function shape(t: Trie): string {
+  const root = (t as unknown as { root: TrieNode }).root;
+  const describeChildren = (node: TrieNode): string =>
+    [...node.children.keys()]
+      .sort()
+      .map((ch) => {
+        const child = node.children.get(ch)!;
+        const below = describeChildren(child);
+        return ch + (child.isEnd ? '*' : '') + (below ? `(${below})` : '');
+      })
+      .join(',');
+  return describeChildren(root);
+}
 
 describe('Trie', () => {
   // ── Construction and empty state ──────────────────────────────────
@@ -142,6 +165,13 @@ describe('Trie', () => {
       const t = new Trie();
       t.insert('hello');
       expect(t.startsWith('')).toBe(true);
+    });
+
+    it('returns false for empty prefix once every word is deleted', () => {
+      const t = new Trie();
+      t.insert('hello');
+      t.delete('hello');
+      expect(t.startsWith('')).toBe(false);
     });
   });
 
@@ -303,6 +333,32 @@ describe('Trie', () => {
     });
   });
 
+  // ── The chapter's trace ───────────────────────────────────────────
+
+  describe('trace from the chapter', () => {
+    it('builds the tries drawn after each insertion', () => {
+      const t = new Trie();
+      t.insert('app');
+      expect(shape(t)).toBe('a(p(p*))');
+      t.insert('apple');
+      expect(shape(t)).toBe('a(p(p*(l(e*))))');
+      t.insert('apply');
+      expect(shape(t)).toBe('a(p(p*(l(e*,y*))))');
+      t.insert('banana');
+      expect(shape(t)).toBe('a(p(p*(l(e*,y*)))),b(a(n(a(n(a*)))))');
+      expect(t.autocomplete('app')).toEqual(['app', 'apple', 'apply']);
+    });
+
+    it('prunes exactly the nodes described for the deletions', () => {
+      const t = new Trie();
+      for (const w of ['app', 'apple', 'apply', 'banana']) t.insert(w);
+      t.delete('banana');
+      expect(shape(t)).toBe('a(p(p*(l(e*,y*))))');
+      t.delete('app');
+      expect(shape(t)).toBe('a(p(p(l(e*,y*))))');
+    });
+  });
+
   // ── Edge cases and larger inputs ──────────────────────────────────
 
   describe('edge cases', () => {
@@ -324,6 +380,19 @@ describe('Trie', () => {
       expect(t.search('cafe')).toBe(true);
       expect(t.search('caf\u00e9')).toBe(true);
       expect(t.size).toBe(2);
+    });
+
+    it('treats a character outside the BMP as one character', () => {
+      // '\u{1F600}' is one code point but two UTF-16 code units
+      const t = new Trie();
+      t.insert('a\u{1F600}');
+      t.insert('a\u{1F601}');
+      expect(t.autocomplete('a')).toEqual(['a\u{1F600}', 'a\u{1F601}']);
+      expect(t.delete('a\u{1F600}')).toBe(true);
+      expect(t.search('a\u{1F600}')).toBe(false);
+      expect(t.search('a\u{1F601}')).toBe(true);
+      expect(t.size).toBe(1);
+      expect(shape(t)).toBe('a(\u{1F601}*)');
     });
 
     it('handles a large number of insertions', () => {
@@ -352,6 +421,45 @@ describe('Trie', () => {
       t.insert('test');
       expect(t.search('test')).toBe(true);
       expect(t.size).toBe(1);
+    });
+
+    it('agrees with a Set and leaves no dead branches', () => {
+      let seed = 1;
+      const random = (k: number): number => {
+        seed = (seed * 1103515245 + 12345) % 2147483648;
+        return seed % k;
+      };
+      const randomWord = (): string => {
+        let w = '';
+        for (let len = random(6); len > 0; len--) w += 'abc'[random(3)];
+        return w;
+      };
+      // Every node except the root must lie on the path to a stored word
+      const noDeadBranches = (node: TrieNode): boolean =>
+        [...node.children.values()].every(
+          (child) =>
+            (child.isEnd || child.children.size > 0) && noDeadBranches(child),
+        );
+
+      const t = new Trie();
+      const reference = new Set<string>();
+      for (let step = 0; step < 2000; step++) {
+        const w = randomWord();
+        if (random(2) === 0) {
+          t.insert(w);
+          reference.add(w);
+        } else {
+          expect(t.delete(w)).toBe(reference.delete(w));
+        }
+        const q = randomWord();
+        const expected = [...reference].filter((x) => x.startsWith(q)).sort();
+        expect(t.search(q)).toBe(reference.has(q));
+        expect(t.startsWith(q)).toBe(expected.length > 0);
+        expect(t.autocomplete(q)).toEqual(expected);
+        expect(t.size).toBe(reference.size);
+      }
+      const root = (t as unknown as { root: TrieNode }).root;
+      expect(noDeadBranches(root)).toBe(true);
     });
   });
 });

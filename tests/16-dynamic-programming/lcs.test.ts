@@ -84,6 +84,29 @@ describe('lcsString', () => {
     expect(result.length).toBe(3);
     expect(result.subsequence.join('')).toBe('ace');
   });
+
+  it('reproduces the book example: table and the LCS BDAB', () => {
+    const x = 'ABCBDAB';
+    const y = 'BDCABA';
+    // dp[i][j] is the LCS length of the prefixes of lengths i and j.
+    const table = [...Array(x.length + 1).keys()].map((i) =>
+      [...Array(y.length + 1).keys()].map(
+        (j) => lcsString(x.slice(0, i), y.slice(0, j)).length,
+      ),
+    );
+    expect(table).toEqual([
+      [0, 0, 0, 0, 0, 0, 0],
+      [0, 0, 0, 0, 1, 1, 1],
+      [0, 1, 1, 1, 1, 2, 2],
+      [0, 1, 1, 2, 2, 2, 2],
+      [0, 1, 1, 2, 2, 3, 3],
+      [0, 1, 2, 2, 2, 3, 3],
+      [0, 1, 2, 2, 3, 3, 4],
+      [0, 1, 2, 2, 3, 4, 4],
+    ]);
+    // Ties in the backtracking move left, which yields BDAB.
+    expect(lcsString(x, y).subsequence.join('')).toBe('BDAB');
+  });
 });
 
 /**

@@ -19,31 +19,12 @@ function twoPathNetwork() {
 }
 
 /**
- * Helper: build the classic CLRS-style flow network (Figure 26.1 variant).
+ * Helper: the example network of the chapter's Edmonds-Karp trace (based on
+ * the classic CLRS example). v1 → v2 and v2 → v1 are antiparallel.
  *
- *          16         12
- *   s ──────▶ A ──────▶ t
- *   │         │ ▲       ▲
- *   │13    4 │ │ 9    │ 20
- *   ▼         ▼ │       │
- *   B ──────▶ C ──────▶ D
- *      14         7
- *
- * Additional edges not shown in ASCII:
- *   s → B: 13,  A → C: 4 (not 10),  A → B: 4 (back),
- *   we'll use a standard example.
- *
- * Simplified CLRS Figure 26.6:
- *   s → v1: 16
- *   s → v2: 13
- *   v1 → v2: 4
- *   v1 → v3: 12
- *   v2 → v1: 10
- *   v2 → v4: 14
- *   v3 → v2: 9
- *   v3 → t:  20
- *   v4 → v3: 7
- *   v4 → t:  4
+ *   s → v1: 16    v1 → v3: 12    v3 → v2: 9    v4 → v3: 7
+ *   s → v2: 13    v2 → v1: 10    v3 → t: 20    v4 → t:  4
+ *   v1 → v2: 4    v2 → v4: 14
  *
  * Max flow = 23.
  */
@@ -252,27 +233,55 @@ describe('edmondsKarp', () => {
   });
 
   it('handles a network where flow must be rerouted via reverse edges', () => {
-    // This network demonstrates the need for reverse edges in the residual graph.
+    // Edges are listed so that BFS first takes s → a → c → t. Then the only
+    // augmenting path is s → b → c → a → d → t, which uses the reverse edge
+    // c → a to cancel the flow on a → c.
     //
-    //   s ──1──▶ A ──1──▶ C ──1──▶ t
-    //            │                 ▲
-    //            1                 1
-    //            ▼                 │
-    //            B ───────1───────▶ t
-    //
-    //   But also: s ──1──▶ B
-    //
-    // After first augmenting s→A→C→t (flow 1), the path s→B→t is needed.
-    // With B→t we get flow 1 more.
-    // Total max flow should be 2.
+    //   s → a, s → b, a → c, a → d, b → c, c → t, d → t   (all capacity 1)
     const edges = [
-      { from: 's', to: 'A', capacity: 1 },
-      { from: 's', to: 'B', capacity: 1 },
-      { from: 'A', to: 'C', capacity: 1 },
-      { from: 'B', to: 'C', capacity: 1 },
-      { from: 'C', to: 't', capacity: 2 },
+      { from: 's', to: 'a', capacity: 1 },
+      { from: 's', to: 'b', capacity: 1 },
+      { from: 'a', to: 'c', capacity: 1 },
+      { from: 'a', to: 'd', capacity: 1 },
+      { from: 'b', to: 'c', capacity: 1 },
+      { from: 'c', to: 't', capacity: 1 },
+      { from: 'd', to: 't', capacity: 1 },
     ];
     const result = edmondsKarp(edges, 's', 't');
     expect(result.maxFlow).toBe(2);
+    expect(result.flowEdges.map(({ flow }) => flow)).toEqual([
+      1, 1, 0, 1, 1, 1, 1,
+    ]);
+  });
+
+  it('reproduces the final flows and the minimum cut of the chapter trace', () => {
+    const result = edmondsKarp(clrsFlowNetwork(), 's', 't');
+    expect(result.maxFlow).toBe(23);
+    expect(
+      result.flowEdges.map(({ from, to, flow }) => `${from}->${to}:${flow}`),
+    ).toEqual([
+      's->v1:12',
+      's->v2:11',
+      'v1->v2:0',
+      'v1->v3:12',
+      'v2->v1:0',
+      'v2->v4:11',
+      'v3->v2:0',
+      'v3->t:19',
+      'v4->v3:7',
+      'v4->t:4',
+    ]);
+    expect([...result.minCut].sort()).toEqual(['s', 'v1', 'v2', 'v4']);
+  });
+
+  it('merges parallel edges and fills them greedily in input order', () => {
+    const edges = [
+      { from: 's', to: 'a', capacity: 2 },
+      { from: 's', to: 'a', capacity: 5 },
+      { from: 'a', to: 't', capacity: 4 },
+    ];
+    const result = edmondsKarp(edges, 's', 't');
+    expect(result.maxFlow).toBe(4);
+    expect(result.flowEdges.map(({ flow }) => flow)).toEqual([2, 2, 4]);
   });
 });

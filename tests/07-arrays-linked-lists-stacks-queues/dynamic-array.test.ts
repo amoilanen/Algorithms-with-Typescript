@@ -184,4 +184,43 @@ describe('DynamicArray', () => {
     expect(arr.remove(0)).toBe(42);
     expect(arr.size).toBe(0);
   });
+
+  it('should keep the space bounds stated in the book', () => {
+    // Append only: once the buffer is larger than 4 slots, capacity <= 2 * size.
+    const grown = new DynamicArray<number>();
+    for (let i = 0; i < 1000; i++) {
+      grown.append(i);
+      if (grown.capacity > 4) {
+        expect(grown.capacity).toBeLessThanOrEqual(2 * grown.size);
+      }
+    }
+
+    // Mixed appends and removals: capacity < 4 * size, and every shrink happens
+    // at size = capacity / 4 (a peak of 4n + 2n = 6n slots during the copy).
+    const arr = new DynamicArray<number>();
+    let seed = 1;
+    for (let op = 0; op < 20000; op++) {
+      seed = (seed * 1103515245 + 12345) % 2147483648;
+      const before = arr.capacity;
+      if (arr.size === 0 || seed / 2147483648 < 0.5) arr.append(op);
+      else arr.pop();
+      if (arr.capacity < before) expect(arr.size * 4).toBe(before);
+      if (arr.capacity > 4) expect(arr.capacity).toBeLessThan(4 * arr.size);
+    }
+  });
+
+  it('should copy fewer than 2n elements over n appends from capacity 1', () => {
+    for (const n of [1, 2, 4, 5, 8, 9, 1000, 1024]) {
+      const arr = new DynamicArray<number>(1);
+      let copies = 0;
+      for (let i = 0; i < n; i++) {
+        const capacity = arr.capacity;
+        const size = arr.size;
+        arr.append(i);
+        if (arr.capacity !== capacity) copies += size; // a resize copied `size` elements
+      }
+      expect(copies).toBe(2 ** Math.ceil(Math.log2(n)) - 1);
+      expect(copies).toBeLessThan(2 * n);
+    }
+  });
 });

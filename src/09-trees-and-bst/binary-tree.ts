@@ -1,3 +1,5 @@
+import { Queue } from '../07-arrays-linked-lists-stacks-queues/queue';
+
 /**
  * A node in a binary tree.
  */
@@ -90,13 +92,14 @@ export class BinaryTree<T> {
     if (this.root === null) return [];
 
     const result: T[] = [];
-    const queue: BinaryTreeNode<T>[] = [this.root];
+    const queue = new Queue<BinaryTreeNode<T>>();
+    queue.enqueue(this.root);
 
-    while (queue.length > 0) {
-      const node = queue.shift()!;
+    while (!queue.isEmpty) {
+      const node = queue.dequeue()!;
       result.push(node.value);
-      if (node.left !== null) queue.push(node.left);
-      if (node.right !== null) queue.push(node.right);
+      if (node.left !== null) queue.enqueue(node.left);
+      if (node.right !== null) queue.enqueue(node.right);
     }
 
     return result;

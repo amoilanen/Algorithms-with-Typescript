@@ -20,6 +20,9 @@ export interface FloydWarshallResult<T> {
  * Reconstruct the shortest path from vertex at index `i` to vertex at
  * index `j` using the `next` matrix from Floyd-Warshall.
  *
+ * Only meaningful when the graph has no negative-weight cycle: otherwise the
+ * `next` pointers can form a cycle, and this function may then loop forever.
+ *
  * @returns An array of vertex indices forming the path, or `null` if no
  *          path exists.
  */

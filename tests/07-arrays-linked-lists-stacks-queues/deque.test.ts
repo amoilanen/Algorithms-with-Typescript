@@ -140,4 +140,26 @@ describe('Deque', () => {
     expect(d.peekBack()).toBe(2);
     expect(d.size).toBe(1);
   });
+
+  it('should reproduce the trace from the book', () => {
+    const d = new Deque<number>();
+    d.pushBack(10);
+    expect(d.toArray()).toEqual([10]);
+    d.pushBack(20);
+    expect(d.toArray()).toEqual([10, 20]);
+    d.pushFront(5);
+    expect(d.toArray()).toEqual([5, 10, 20]);
+    expect(d.popBack()).toBe(20);
+    expect(d.toArray()).toEqual([5, 10]);
+    d.pushFront(1);
+    expect(d.toArray()).toEqual([1, 5, 10]);
+    expect(d.peekBack()).toBe(10);
+    expect(d.popFront()).toBe(1);
+    expect(d.toArray()).toEqual([5, 10]);
+    expect(d.popFront()).toBe(5);
+    expect(d.toArray()).toEqual([10]);
+    expect(d.popBack()).toBe(10);
+    expect(d.isEmpty).toBe(true);
+    expect(d.peekFront()).toBeUndefined(); // head was reset together with tail
+  });
 });

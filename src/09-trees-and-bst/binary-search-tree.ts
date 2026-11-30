@@ -1,5 +1,6 @@
 import type { Comparator } from '../types';
 import { numberComparator } from '../types';
+import { Queue } from '../07-arrays-linked-lists-stacks-queues/queue';
 
 /**
  * A node in a binary search tree.
@@ -18,11 +19,11 @@ export class BSTNode<T> {
  *
  * The BST property is maintained via a comparator function: for every node,
  * all values in its left subtree compare less than its value, and all values
- * in its right subtree compare greater. Duplicate values are placed in the
- * right subtree (i.e., duplicates are allowed and stored to the right).
+ * in its right subtree compare greater. The values are therefore distinct:
+ * inserting a value that is already in the tree leaves the tree unchanged.
  *
  * Operations:
- *   - insert(value): Insert a value into the tree.
+ *   - insert(value): Insert a value unless it is already present.
  *   - search(value): Find the node containing a value.
  *   - delete(value): Remove a value from the tree.
  *   - min() / max(): Find the minimum / maximum value.
@@ -57,35 +58,30 @@ export class BinarySearchTree<T> {
 
   /**
    * Insert a value into the BST.
-   * Duplicates are allowed and placed in the right subtree.
+   * Returns true if the value was inserted, or false if it was already
+   * present, in which case the tree is left unchanged.
    */
-  insert(value: T): void {
-    const newNode = new BSTNode(value);
-    this.count++;
-
-    if (this.root === null) {
-      this.root = newNode;
-      return;
-    }
-
+  insert(value: T): boolean {
+    let parent: BSTNode<T> | null = null;
     let current = this.root;
-    for (;;) {
-      if (this.compare(value, current.value) < 0) {
-        if (current.left === null) {
-          current.left = newNode;
-          newNode.parent = current;
-          return;
-        }
-        current = current.left;
-      } else {
-        if (current.right === null) {
-          current.right = newNode;
-          newNode.parent = current;
-          return;
-        }
-        current = current.right;
-      }
+    let cmp = 0;
+    while (current !== null) {
+      cmp = this.compare(value, current.value);
+      if (cmp === 0) return false; // already in the tree
+      parent = current;
+      current = cmp < 0 ? current.left : current.right;
     }
+
+    const newNode = new BSTNode(value, null, null, parent);
+    if (parent === null) {
+      this.root = newNode;
+    } else if (cmp < 0) {
+      parent.left = newNode;
+    } else {
+      parent.right = newNode;
+    }
+    this.count++;
+    return true;
   }
 
   /**
@@ -116,8 +112,9 @@ export class BinarySearchTree<T> {
    * Deletion handles three cases:
    *   1. Node has no children: remove it directly.
    *   2. Node has one child: replace it with its child.
-   *   3. Node has two children: replace it with its in-order successor
-   *      (the minimum of the right subtree), then delete the successor.
+   *   3. Node has two children: move its in-order successor (the minimum of
+   *      the right subtree, which has no left child) into its place.
+   * Nodes are moved, never their values, so every remaining node keeps its value.
    */
   delete(value: T): boolean {
     const node = this.search(value);
@@ -144,8 +141,8 @@ export class BinarySearchTree<T> {
   }
 
   /**
-   * Find the in-order successor of a given value (the smallest value
-   * strictly greater than the given value).
+   * Find the in-order successor of a given value: the smallest value in the
+   * tree that is greater than the given value.
    * Returns undefined if no successor exists or the value is not in the tree.
    */
   successor(value: T): T | undefined {
@@ -156,8 +153,8 @@ export class BinarySearchTree<T> {
   }
 
   /**
-   * Find the in-order predecessor of a given value (the largest value
-   * strictly less than the given value).
+   * Find the in-order predecessor of a given value: the largest value in the
+   * tree that is less than the given value.
    * Returns undefined if no predecessor exists or the value is not in the tree.
    */
   predecessor(value: T): T | undefined {
@@ -201,13 +198,14 @@ export class BinarySearchTree<T> {
     if (this.root === null) return [];
 
     const result: T[] = [];
-    const queue: BSTNode<T>[] = [this.root];
+    const queue = new Queue<BSTNode<T>>();
+    queue.enqueue(this.root);
 
-    while (queue.length > 0) {
-      const node = queue.shift()!;
+    while (!queue.isEmpty) {
+      const node = queue.dequeue()!;
       result.push(node.value);
-      if (node.left !== null) queue.push(node.left);
-      if (node.right !== null) queue.push(node.right);
+      if (node.left !== null) queue.enqueue(node.left);
+      if (node.right !== null) queue.enqueue(node.right);
     }
 
     return result;
@@ -299,16 +297,16 @@ export class BinarySearchTree<T> {
    */
   private deleteNode(node: BSTNode<T>): void {
     if (node.left === null) {
-      // Case 1 & 2a: no left child — replace with right child (possibly null)
+      // Cases 1 and 2a: no left child, replace with right child (maybe null)
       this.transplant(node, node.right);
     } else if (node.right === null) {
-      // Case 2b: no right child — replace with left child
+      // Case 2b: no right child, replace with left child
       this.transplant(node, node.left);
     } else {
-      // Case 3: two children — replace with in-order successor
+      // Case 3: two children, replace with in-order successor
       const successor = this.minNode(node.right)!;
       if (successor.parent !== node) {
-        // Successor is not the immediate right child
+        // Case 3b: successor lies deeper, detach it first
         this.transplant(successor, successor.right);
         successor.right = node.right;
         successor.right.parent = successor;

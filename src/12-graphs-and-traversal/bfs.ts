@@ -67,7 +67,8 @@ export function bfs<T>(graph: Graph<T>, source: T): BFSResult<T> {
  * map produced by {@link bfs}.
  *
  * @returns The path as an array of vertices from `source` to `target`, or
- *          `null` if `target` is unreachable.
+ *          `null` if `target` is unreachable or `parent` comes from a
+ *          search that did not start at `source`.
  */
 export function reconstructPath<T>(
   parent: Map<T, T | undefined>,

@@ -224,6 +224,40 @@ describe('BinaryHeap', () => {
       }
       expect(sorted).toEqual([1, 5, 10, 15, 20, 25, 30]);
     });
+
+    it('should make fewer than 5n comparisons (the O(n) bound derived in the chapter)', () => {
+      for (const n of [1, 2, 3, 7, 8, 100, 1023, 1024, 10_000]) {
+        const decreasing = Array.from({ length: n }, (_, i) => n - i);
+        const random = Array.from({ length: n }, () => Math.random());
+        for (const input of [decreasing, random]) {
+          let comparisons = 0;
+          const heap = BinaryHeap.from(input, (a, b) => {
+            comparisons++;
+            return a - b;
+          });
+          verifyMinHeapProperty(heap);
+          expect(comparisons).toBeLessThan(5 * n);
+        }
+      }
+    });
+  });
+
+  // ── Worked examples from the chapter ──────────────────────────
+
+  describe('worked examples from the chapter', () => {
+    it('sift-up: inserting 2 into [1, 3, 5, 7, 4, 8, 6]', () => {
+      const heap = BinaryHeap.from([1, 3, 5, 7, 4, 8, 6]);
+      expect(heap.toArray()).toEqual([1, 3, 5, 7, 4, 8, 6]);
+      heap.insert(2);
+      expect(heap.toArray()).toEqual([1, 2, 5, 3, 4, 8, 6, 7]);
+    });
+
+    it('sift-down: extracting the minimum of [1, 2, 5, 3, 4, 8, 6, 7]', () => {
+      const heap = BinaryHeap.from([1, 2, 5, 3, 4, 8, 6, 7]);
+      expect(heap.toArray()).toEqual([1, 2, 5, 3, 4, 8, 6, 7]);
+      expect(heap.extract()).toBe(1);
+      expect(heap.toArray()).toEqual([2, 3, 5, 7, 4, 8, 6]);
+    });
   });
 
   // ── decreaseKey ───────────────────────────────────────────────

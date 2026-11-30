@@ -12,22 +12,21 @@ class ChainNode<K, V> {
 /** Default initial number of buckets. */
 const DEFAULT_CAPACITY = 16;
 
-/** When load factor exceeds this threshold, the table doubles in size. */
+/** When the load factor reaches this threshold, the table doubles in size. */
 const MAX_LOAD_FACTOR = 0.75;
 
 /**
  * Compute a non-negative 32-bit integer hash for an arbitrary key.
  *
- * Strings are hashed using a polynomial rolling hash (FNV-1a–inspired).
- * Numbers are used directly (after flooring and absolute-value).
+ * Strings are hashed with 32-bit FNV-1a over their UTF-16 code units.
+ * Numbers are truncated to a 32-bit integer whose bits are then mixed.
  * Other values are coerced to their string representation.
  */
 function hash(key: unknown): number {
   if (typeof key === 'number') {
-    // Handle -0, NaN, Infinity consistently
-    const n = Object.is(key, -0) ? 0 : key;
-    // Spread the bits for small integers
-    let h = (n | 0) ^ ((n >>> 16) | 0);
+    // Truncate to a 32-bit integer (NaN, Infinity and -0 all become 0),
+    // then mix the bits so that the high bits also affect the low bits
+    let h = (key | 0) ^ ((key >>> 16) | 0);
     h = Math.imul(h ^ (h >>> 13), 0x45d9f3b);
     h = h ^ (h >>> 16);
     return h >>> 0; // ensure non-negative
@@ -46,8 +45,8 @@ function hash(key: unknown): number {
  * A generic hash table using **separate chaining** for collision resolution.
  *
  * Each bucket is a singly linked list of key-value pairs. When the load
- * factor (size / capacity) exceeds 0.75, the table doubles its number of
- * buckets and rehashes all entries.
+ * factor (size / capacity) has reached 0.75 before an insertion, the table
+ * doubles its number of buckets and rehashes all entries.
  *
  * Time complexity (expected, assuming a good hash function):
  *   - get / set / delete:  O(1)
@@ -212,17 +211,22 @@ export class HashTableChaining<K, V> implements Iterable<[K, V]> {
     return Object.is(a, b);
   }
 
-  /** Resize the bucket array and rehash all entries. */
+  /**
+   * Resize the bucket array and rehash all entries. The existing nodes are
+   * moved to the chains of their new buckets, not copied.
+   */
   private resize(newCapacity: number): void {
     const oldBuckets = this.buckets;
     this.buckets = new Array<ChainNode<K, V> | null>(newCapacity).fill(null);
-    this.count = 0;
 
     for (const bucket of oldBuckets) {
       let node: ChainNode<K, V> | null = bucket ?? null;
       while (node !== null) {
-        this.set(node.key, node.value);
-        node = node.next;
+        const next = node.next;
+        const idx = this.bucketIndex(node.key);
+        node.next = this.buckets[idx] ?? null; // prepend to the new chain
+        this.buckets[idx] = node;
+        node = next;
       }
     }
   }

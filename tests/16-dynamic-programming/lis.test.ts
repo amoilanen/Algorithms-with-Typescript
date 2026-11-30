@@ -82,6 +82,23 @@ describe('longest increasing subsequence', () => {
     });
   }
 
+  describe('book example', () => {
+    const arr = [0, 8, 4, 12, 2, 10, 6, 14, 1, 9, 5, 13, 3, 11, 7, 15];
+
+    it('lisDP computes the dp row of the book table', () => {
+      // dp[i] = 1 + LIS length of the earlier elements smaller than arr[i].
+      const dp = arr.map(
+        (v, i) => 1 + lisDP(arr.slice(0, i).filter((x) => x < v)).length,
+      );
+      expect(dp).toEqual([1, 2, 2, 3, 2, 3, 3, 4, 2, 4, 3, 5, 3, 5, 4, 6]);
+    });
+
+    it('each implementation returns the subsequence the book shows', () => {
+      expect(lisDP(arr).subsequence).toEqual([0, 4, 6, 9, 13, 15]);
+      expect(lisBinarySearch(arr).subsequence).toEqual([0, 2, 6, 9, 11, 15]);
+    });
+  });
+
   describe('both implementations agree on length', () => {
     it('produces the same LIS length for various inputs', () => {
       const inputs = [

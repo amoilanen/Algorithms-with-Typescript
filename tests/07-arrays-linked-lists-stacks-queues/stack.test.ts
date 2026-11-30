@@ -91,4 +91,24 @@ describe('Stack', () => {
     expect(stack.peek()).toBe(2);
     expect(stack.size).toBe(1);
   });
+
+  it('should reproduce the trace from the book', () => {
+    const stack = new Stack<number>();
+    stack.push(10);
+    stack.push(20);
+    stack.push(30);
+    expect(stack.toArray()).toEqual([30, 20, 10]); // top first
+    expect(stack.peek()).toBe(30);
+    expect(stack.toArray()).toEqual([30, 20, 10]);
+    expect(stack.pop()).toBe(30);
+    expect(stack.toArray()).toEqual([20, 10]);
+    expect(stack.pop()).toBe(20);
+    expect(stack.toArray()).toEqual([10]);
+    stack.push(40);
+    expect(stack.toArray()).toEqual([40, 10]);
+    expect(stack.pop()).toBe(40);
+    expect(stack.toArray()).toEqual([10]);
+    expect(stack.pop()).toBe(10);
+    expect(stack.isEmpty).toBe(true);
+  });
 });

@@ -70,18 +70,6 @@ export function metricTSP(dist: DistanceMatrix): MetricTSPResult {
     }
   }
 
-  // Trivial cases.
-  if (n === 1) {
-    return { tour: [0], distance: 0 };
-  }
-
-  if (n === 2) {
-    return {
-      tour: [0, 1],
-      distance: dist[0]![1]! + dist[1]![0]!,
-    };
-  }
-
   // Build a complete undirected graph with the given distances.
   const graph = new Graph<number>(false);
   for (let i = 0; i < n; i++) {

@@ -167,6 +167,31 @@ for (const strategy of strategies) {
       expect(ht.has(1)).toBe(false);
     });
 
+    it('should update a key stored past a tombstone, not insert a duplicate', () => {
+      const ht = new HashTableOpenAddressing<number, number>(64, strategy);
+      for (let i = 0; i < 30; i++) ht.set(i, i);
+      // Tombstones now lie on the probe sequences of some of the keys 15..29
+      for (let i = 0; i < 15; i++) ht.delete(i);
+
+      for (let i = 15; i < 30; i++) {
+        expect(ht.set(i, -i)).toBe(i); // an update returns the old value
+      }
+      expect(ht.size).toBe(15);
+      expect(ht.keys()).toHaveLength(15);
+      expect(ht.capacity).toBe(64); // no rebuild happened in between
+    });
+
+    it('should not grow when the load is mostly tombstones', () => {
+      const ht = new HashTableOpenAddressing<number, number>(16, strategy);
+      // At most one live entry at any time, but 10,000 distinct keys overall
+      for (let i = 0; i < 10_000; i++) {
+        ht.set(i, i);
+        ht.delete(i);
+      }
+      expect(ht.size).toBe(0);
+      expect(ht.capacity).toBe(16);
+    });
+
     it('should handle large number of insertions and deletions', () => {
       const ht = new HashTableOpenAddressing<number, number>(16, strategy);
       const n = 500;

@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 450" font-family="'Segoe UI', Arial, sans-serif">
+  <!-- Graph built by the 3-SAT to VERTEX COVER reduction for
+       phi = (x1 OR x2 OR x3) AND (NOT x1 OR NOT x2 OR x3).
+       Shaded vertices: the vertex cover {x1, not-x2, x3, b1, c1, a2, c2} of size k = 7. -->
+
+  <!-- Background -->
+  <rect width="720" height="450" fill="#fafafa" rx="8" />
+
+  <!-- ===== Caption ===== -->
+  <text x="360" y="26" text-anchor="middle" font-size="13" fill="#475569" font-style="italic">
+    k = n + 2m = 7: the seven shaded vertices form a vertex cover
+  </text>
+
+  <!-- ===== Edges (drawn first, so the vertices cover their ends) ===== -->
+  <!-- Variable gadget edges -->
+  <line x1="110" y1="225" x2="210" y2="225" stroke="#475569" stroke-width="2.5" />
+  <line x1="320" y1="225" x2="420" y2="225" stroke="#475569" stroke-width="2.5" />
+  <line x1="530" y1="225" x2="630" y2="225" stroke="#475569" stroke-width="2.5" />
+
+  <!-- Clause triangle C1 (a1, b1, c1), above the variables -->
+  <line x1="290" y1="75" x2="430" y2="75" stroke="#475569" stroke-width="2.5" />
+  <line x1="290" y1="75" x2="360" y2="145" stroke="#475569" stroke-width="2.5" />
+  <line x1="430" y1="75" x2="360" y2="145" stroke="#475569" stroke-width="2.5" />
+
+  <!-- Clause triangle C2 (a2, b2, c2), below the variables -->
+  <line x1="330" y1="385" x2="470" y2="385" stroke="#475569" stroke-width="2.5" />
+  <line x1="330" y1="385" x2="400" y2="315" stroke="#475569" stroke-width="2.5" />
+  <line x1="470" y1="385" x2="400" y2="315" stroke="#475569" stroke-width="2.5" />
+
+  <!-- Connection edges of C1: a1 - x1, b1 - x2, c1 - x3 -->
+  <line x1="290" y1="75" x2="110" y2="225" stroke="#7c3aed" stroke-width="2" stroke-dasharray="7 4" />
+  <line x1="360" y1="145" x2="320" y2="225" stroke="#7c3aed" stroke-width="2" stroke-dasharray="7 4" />
+  <line x1="430" y1="75" x2="530" y2="225" stroke="#7c3aed" stroke-width="2" stroke-dasharray="7 4" />
+
+  <!-- Connection edges of C2: a2 - not-x1, b2 - not-x2, c2 - x3 -->
+  <line x1="330" y1="385" x2="210" y2="225" stroke="#7c3aed" stroke-width="2" stroke-dasharray="7 4" />
+  <line x1="400" y1="315" x2="420" y2="225" stroke="#7c3aed" stroke-width="2" stroke-dasharray="7 4" />
+  <line x1="470" y1="385" x2="530" y2="225" stroke="#7c3aed" stroke-width="2" stroke-dasharray="7 4" />
+
+  <!-- ===== Variable gadgets (middle row) ===== -->
+  <!-- x1 (in cover) -->
+  <circle cx="110" cy="225" r="22" fill="#dbeafe" stroke="#1e40af" stroke-width="2.5" />
+  <text x="106" y="231" text-anchor="middle" font-size="18" font-style="italic" fill="#1e3a8a">x<tspan dy="5" font-size="12" font-style="normal">1</tspan></text>
+  <!-- not-x1 -->
+  <circle cx="210" cy="225" r="22" fill="#ffffff" stroke="#64748b" stroke-width="2" />
+  <text x="206" y="231" text-anchor="middle" font-size="18" font-style="italic" fill="#334155">x<tspan dy="5" font-size="12" font-style="normal">1</tspan></text>
+  <line x1="199" y1="211" x2="210" y2="211" stroke="#334155" stroke-width="1.5" />
+  <!-- x2 -->
+  <circle cx="320" cy="225" r="22" fill="#ffffff" stroke="#64748b" stroke-width="2" />
+  <text x="316" y="231" text-anchor="middle" font-size="18" font-style="italic" fill="#334155">x<tspan dy="5" font-size="12" font-style="normal">2</tspan></text>
+  <!-- not-x2 (in cover) -->
+  <circle cx="420" cy="225" r="22" fill="#dbeafe" stroke="#1e40af" stroke-width="2.5" />
+  <text x="416" y="231" text-anchor="middle" font-size="18" font-style="italic" fill="#1e3a8a">x<tspan dy="5" font-size="12" font-style="normal">2</tspan></text>
+  <line x1="409" y1="211" x2="420" y2="211" stroke="#1e3a8a" stroke-width="1.5" />
+  <!-- x3 (in cover) -->
+  <circle cx="530" cy="225" r="22" fill="#dbeafe" stroke="#1e40af" stroke-width="2.5" />
+  <text x="526" y="231" text-anchor="middle" font-size="18" font-style="italic" fill="#1e3a8a">x<tspan dy="5" font-size="12" font-style="normal">3</tspan></text>
+  <!-- not-x3 -->
+  <circle cx="630" cy="225" r="22" fill="#ffffff" stroke="#64748b" stroke-width="2" />
+  <text x="626" y="231" text-anchor="middle" font-size="18" font-style="italic" fill="#334155">x<tspan dy="5" font-size="12" font-style="normal">3</tspan></text>
+  <line x1="619" y1="211" x2="630" y2="211" stroke="#334155" stroke-width="1.5" />
+
+  <text x="40" y="190" font-size="12" fill="#475569" font-style="italic">variable gadgets</text>
+
+  <!-- ===== Clause C1 (top) ===== -->
+  <!-- a1 (not in cover) -->
+  <circle cx="290" cy="75" r="20" fill="#ffffff" stroke="#64748b" stroke-width="2" />
+  <text x="286" y="81" text-anchor="middle" font-size="17" font-style="italic" fill="#334155">a<tspan dy="5" font-size="11" font-style="normal">1</tspan></text>
+  <!-- b1 (in cover) -->
+  <circle cx="360" cy="145" r="20" fill="#dbeafe" stroke="#1e40af" stroke-width="2.5" />
+  <text x="356" y="151" text-anchor="middle" font-size="17" font-style="italic" fill="#1e3a8a">b<tspan dy="5" font-size="11" font-style="normal">1</tspan></text>
+  <!-- c1 (in cover) -->
+  <circle cx="430" cy="75" r="20" fill="#dbeafe" stroke="#1e40af" stroke-width="2.5" />
+  <text x="426" y="81" text-anchor="middle" font-size="17" font-style="italic" fill="#1e3a8a">c<tspan dy="5" font-size="11" font-style="normal">1</tspan></text>
+
+  <text x="470" y="64" font-size="12" fill="#475569" font-style="italic">triangle of clause C<tspan dy="4" font-size="9">1</tspan></text>
+
+  <!-- ===== Clause C2 (bottom) ===== -->
+  <!-- a2 (in cover) -->
+  <circle cx="330" cy="385" r="20" fill="#dbeafe" stroke="#1e40af" stroke-width="2.5" />
+  <text x="326" y="391" text-anchor="middle" font-size="17" font-style="italic" fill="#1e3a8a">a<tspan dy="5" font-size="11" font-style="normal">2</tspan></text>
+  <!-- b2 (not in cover) -->
+  <circle cx="400" cy="315" r="20" fill="#ffffff" stroke="#64748b" stroke-width="2" />
+  <text x="396" y="321" text-anchor="middle" font-size="17" font-style="italic" fill="#334155">b<tspan dy="5" font-size="11" font-style="normal">2</tspan></text>
+  <!-- c2 (in cover) -->
+  <circle cx="470" cy="385" r="20" fill="#dbeafe" stroke="#1e40af" stroke-width="2.5" />
+  <text x="466" y="391" text-anchor="middle" font-size="17" font-style="italic" fill="#1e3a8a">c<tspan dy="5" font-size="11" font-style="normal">2</tspan></text>
+
+  <text x="510" y="404" font-size="12" fill="#475569" font-style="italic">triangle of clause C<tspan dy="4" font-size="9">2</tspan></text>
+
+  <!-- ===== Legend ===== -->
+  <g transform="translate(40, 420)">
+    <line x1="0" y1="0" x2="30" y2="0" stroke="#475569" stroke-width="2.5" />
+    <text x="38" y="4" font-size="11" fill="#475569">gadget edge</text>
+    <line x1="120" y1="0" x2="150" y2="0" stroke="#7c3aed" stroke-width="2" stroke-dasharray="7 4" />
+    <text x="158" y="4" font-size="11" fill="#475569">connection edge</text>
+  </g>
+</svg>

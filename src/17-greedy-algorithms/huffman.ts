@@ -110,8 +110,9 @@ export function buildHuffmanTree(
  * Derive the code table (character → bit string) from a Huffman tree.
  *
  * ### Complexity
- * - Time:  O(n) — one pass over all leaves
- * - Space: O(n) — the code table
+ * - Time and space: O(n + L), where n = number of leaves and L = total
+ *   length of all codewords (one visit per node, each codeword built
+ *   once). L is O(n²) in the worst case, for a tree of depth n − 1.
  *
  * @param root  The root of a Huffman tree built by {@link buildHuffmanTree}.
  * @returns A {@link HuffmanCodeTable} mapping each character to its
@@ -148,8 +149,10 @@ export function buildCodeTable(root: HuffmanNode): HuffmanCodeTable {
  * input, then replaces each character with its variable-length binary code.
  *
  * ### Complexity
- * - Time:  O(n log k) where n = input length, k = distinct characters
- * - Space: O(n + k)
+ * - Time and space: O(n log k) where n = input length and k ≥ 2 is the
+ *   number of distinct characters (O(n) when k = 1). The output dominates:
+ *   an optimal code is no longer than a fixed-length one, so it has at
+ *   most n⌈log₂ k⌉ bits.
  *
  * @param text  The string to encode. Must be non-empty.
  * @returns A {@link HuffmanEncodingResult} containing the encoded bit
@@ -194,11 +197,12 @@ export function huffmanEncode(text: string): HuffmanEncodingResult {
  * @param encoded  The encoded bit string (characters `'0'` and `'1'`).
  * @param tree     The Huffman tree used during encoding.
  * @returns The decoded original text.
- * @throws {Error} If the encoded string contains invalid bits or is
- *         malformed (does not end on a leaf boundary).
+ * @throws {Error} If the encoded string contains a character other than
+ *         `'0'` and `'1'` (only `'0'` for a single-character tree), or
+ *         ends in the middle of a codeword.
  */
 export function huffmanDecode(encoded: string, tree: HuffmanNode): string {
-  // Special case: single-character tree.
+  // Special case: single-character tree, whose only codeword is '0'.
   if (tree.kind === 'leaf') {
     let result = '';
     for (const bit of encoded) {
@@ -211,17 +215,19 @@ export function huffmanDecode(encoded: string, tree: HuffmanNode): string {
   }
 
   let result = '';
-  let node: HuffmanNode = tree;
+  let node: HuffmanInternal = tree;
 
   for (const bit of encoded) {
-    if (node.kind !== 'internal') {
-      throw new Error('encoded string is longer than expected');
+    if (bit !== '0' && bit !== '1') {
+      throw new Error(`invalid bit '${bit}'`);
     }
-    node = bit === '0' ? node.left : node.right;
-
-    if (node.kind === 'leaf') {
-      result += node.char;
+    const child = bit === '0' ? node.left : node.right;
+    if (child.kind === 'leaf') {
+      // End of a codeword: emit its character, restart at the root.
+      result += child.char;
       node = tree;
+    } else {
+      node = child;
     }
   }
 

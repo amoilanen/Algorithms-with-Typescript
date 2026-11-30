@@ -104,4 +104,22 @@ describe('Queue', () => {
     expect(q.dequeue()).toBe(3);
     expect(q.dequeue()).toBe(4);
   });
+
+  it('should reproduce the trace from the book', () => {
+    const q = new Queue<number>();
+    q.enqueue(10);
+    q.enqueue(20);
+    q.enqueue(30);
+    expect(q.toArray()).toEqual([10, 20, 30]); // front first
+    expect(q.peek()).toBe(10);
+    expect(q.toArray()).toEqual([10, 20, 30]);
+    expect(q.dequeue()).toBe(10);
+    expect(q.toArray()).toEqual([20, 30]);
+    expect(q.dequeue()).toBe(20);
+    expect(q.toArray()).toEqual([30]);
+    q.enqueue(40);
+    expect(q.toArray()).toEqual([30, 40]);
+    expect(q.dequeue()).toBe(30);
+    expect(q.toArray()).toEqual([40]);
+  });
 });

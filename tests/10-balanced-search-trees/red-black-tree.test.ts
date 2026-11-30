@@ -18,7 +18,7 @@ function verifyRBProperties(tree: RedBlackTree<number>): void {
   // BST property
   const sorted = tree.inorder();
   for (let i = 1; i < sorted.length; i++) {
-    expect(sorted[i]).toBeGreaterThanOrEqual(sorted[i - 1]);
+    expect(sorted[i]).toBeGreaterThan(sorted[i - 1]);
   }
 
   // Red-black structural properties (uses the built-in verify method)
@@ -217,26 +217,33 @@ describe('RedBlackTree', () => {
   });
 
   describe('duplicate handling', () => {
-    it('should allow duplicate values', () => {
+    it('should report whether a value was inserted', () => {
       const tree = new RedBlackTree<number>();
-      tree.insert(10);
-      tree.insert(10);
-      tree.insert(10);
+      expect(tree.insert(10)).toBe(true);
+      expect(tree.insert(5)).toBe(true);
+      expect(tree.insert(10)).toBe(false);
+      expect(tree.insert(5)).toBe(false);
+    });
+
+    it('should leave the tree unchanged when inserting a value already present', () => {
+      const tree = new RedBlackTree<number>();
+      for (const v of [10, 10, 10, 5, 15, 5]) tree.insert(v);
 
       expect(tree.size).toBe(3);
-      expect(tree.inorder()).toEqual([10, 10, 10]);
+      expect(tree.inorder()).toEqual([5, 10, 15]);
+      expect(tree.preorder()).toEqual([10, 5, 15]);
       verifyRBProperties(tree);
     });
 
-    it('should delete only one occurrence of a duplicate', () => {
+    it('should insert a value again after it was deleted', () => {
       const tree = new RedBlackTree<number>();
-      tree.insert(10);
-      tree.insert(5);
-      tree.insert(10);
+      for (const v of [10, 5, 15]) tree.insert(v);
 
       expect(tree.delete(10)).toBe(true);
-      expect(tree.size).toBe(2);
-      expect(tree.has(10)).toBe(true);
+      expect(tree.has(10)).toBe(false);
+      expect(tree.insert(10)).toBe(true);
+      expect(tree.size).toBe(3);
+      expect(tree.inorder()).toEqual([5, 10, 15]);
       verifyRBProperties(tree);
     });
   });
@@ -495,12 +502,13 @@ describe('RedBlackTree', () => {
       }
       for (const v of values) tree.insert(v);
 
-      expect(tree.size).toBe(1000);
+      // Repeated random values are stored once
+      expect(tree.size).toBe(new Set(values).size);
       verifyRBProperties(tree);
 
       const sorted = tree.inorder();
       for (let i = 1; i < sorted.length; i++) {
-        expect(sorted[i]).toBeGreaterThanOrEqual(sorted[i - 1]);
+        expect(sorted[i]).toBeGreaterThan(sorted[i - 1]);
       }
     });
 
@@ -544,6 +552,59 @@ describe('RedBlackTree', () => {
         ...Array.from({ length: 25 }, (_, i) => i + 75),
       ];
       expect(sorted).toEqual(expected);
+    });
+  });
+
+  describe('book traces (Chapter 10)', () => {
+    /** Preorder with colors, e.g. '2B'; values assumed distinct. */
+    function colored(tree: RedBlackTree<number>): string[] {
+      return tree
+        .preorder()
+        .map((v) => `${v}${tree.search(v)!.color === Color.Red ? 'R' : 'B'}`);
+    }
+
+    it('inserts 1, 2, 3, 4, 5, 6', () => {
+      const tree = new RedBlackTree<number>();
+      const states: string[][] = [];
+      for (const v of [1, 2, 3, 4, 5, 6]) {
+        tree.insert(v);
+        states.push(colored(tree));
+        verifyRBProperties(tree);
+      }
+      expect(states).toEqual([
+        ['1B'],
+        ['1B', '2R'],
+        ['2B', '1R', '3R'],
+        ['2B', '1B', '3B', '4R'],
+        ['2B', '1B', '4B', '3R', '5R'],
+        ['2B', '1B', '4R', '3B', '5B', '6R'],
+      ]);
+      expect(tree.height()).toBe(3);
+    });
+
+    it('deletes 1, 5, 6 from that tree', () => {
+      const tree = new RedBlackTree<number>();
+      for (const v of [1, 2, 3, 4, 5, 6]) tree.insert(v);
+
+      tree.delete(1); // Case 1, then Case 2 ending at the red parent 2
+      expect(colored(tree)).toEqual(['4B', '2B', '3R', '5B', '6R']);
+      verifyRBProperties(tree);
+
+      tree.delete(5); // x = 6 is red: no loop, 6 is colored black
+      expect(colored(tree)).toEqual(['4B', '2B', '3R', '6B']);
+      verifyRBProperties(tree);
+
+      tree.delete(6); // mirror images of Case 3 and Case 4
+      expect(colored(tree)).toEqual(['3B', '2B', '4B']);
+      verifyRBProperties(tree);
+    });
+
+    it('verify() detects a red sentinel (Property 3)', () => {
+      const tree = new RedBlackTree<number>();
+      for (const v of [1, 2, 3]) tree.insert(v);
+      expect(tree.verify()).toBe(true);
+      tree.NIL.color = Color.Red;
+      expect(tree.verify()).toBe(false);
     });
   });
 });

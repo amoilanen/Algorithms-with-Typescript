@@ -67,7 +67,7 @@ export class DynamicArray<T> implements Iterable<T> {
 
   /**
    * Remove and return the element at `index`, shifting subsequent elements left. O(n).
-   * Shrinks the buffer when occupancy falls below 25%.
+   * Shrinks the buffer when occupancy falls to 25% or below.
    */
   remove(index: number): T {
     this.checkBounds(index);
@@ -126,7 +126,7 @@ export class DynamicArray<T> implements Iterable<T> {
     }
   }
 
-  /** Halve the buffer when occupancy falls below 25%, but never below capacity 4. */
+  /** Halve the buffer when occupancy falls to 25% or below, but never below capacity 4. */
   private shrinkIfSparse(): void {
     if (this.length > 0 && this.length <= this.data.length / 4 && this.data.length > 4) {
       this.resize(Math.max(4, Math.floor(this.data.length / 2)));

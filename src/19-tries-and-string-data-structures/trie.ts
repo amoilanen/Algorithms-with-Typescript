@@ -17,17 +17,22 @@ export class TrieNode {
  * word. Because prefixes are shared, the trie uses far less space than
  * storing each string independently when the strings share common prefixes.
  *
- * Operations (where m = length of the key):
+ * A character is a Unicode code point, as produced by `for...of` on a
+ * string.
+ *
+ * Expected running times (each child lookup is one Map operation), where
+ * m = length of the key:
  *   - insert(word):       Add a word to the trie.                O(m)
  *   - search(word):       Check if a word is in the trie.        O(m)
  *   - startsWith(prefix): Check if any word has a given prefix.  O(m)
  *   - delete(word):       Remove a word from the trie.           O(m)
- *   - autocomplete(prefix, limit): Find all words with a prefix. O(m + k)
- *     where k is the total number of characters in matching words.
+ *   - autocomplete(prefix, limit): Find all words with a prefix. O(m + L)
+ *     for a fixed alphabet, where L is the total length of the returned
+ *     words.
  *
- * Space complexity: O(N * SIGMA) in the worst case, where N is the total
- * number of characters across all stored words and SIGMA is the alphabet
- * size. In practice, shared prefixes reduce this substantially.
+ * Space: O(N), where N is the total number of characters across all
+ * stored words: at most N + 1 nodes, and each Map holds one entry per
+ * child. Shared prefixes reduce the number of nodes.
  */
 export class Trie {
   private readonly root = new TrieNode();
@@ -75,7 +80,9 @@ export class Trie {
    * Check whether any stored word starts with the given prefix.
    */
   startsWith(prefix: string): boolean {
-    return this.findNode(prefix) !== null;
+    // Every node except the root lies on the path to a stored word; the
+    // root exists even when the trie is empty
+    return this._size > 0 && this.findNode(prefix) !== null;
   }
 
   /**
@@ -87,7 +94,7 @@ export class Trie {
    */
   delete(word: string): boolean {
     if (!this.search(word)) return false;
-    this.deleteHelper(this.root, word, 0);
+    this.deleteHelper(this.root, [...word], 0);
     this._size--;
     return true;
   }
@@ -134,24 +141,29 @@ export class Trie {
   }
 
   /**
-   * Recursively delete a word from the trie, cleaning up any nodes
-   * that are no longer needed.
+   * Recursively delete a word, given as its array of characters, from the
+   * trie, cleaning up any nodes that are no longer needed. `node` is the
+   * node for chars[0..depth).
    *
-   * Returns true if the caller should delete the child node
-   * (because it has no children and is not the end of another word).
+   * Returns true if the caller should delete `node` (because it has no
+   * children and is not the end of a word).
    */
-  private deleteHelper(node: TrieNode, word: string, depth: number): boolean {
-    if (depth === word.length) {
+  private deleteHelper(
+    node: TrieNode,
+    chars: string[],
+    depth: number,
+  ): boolean {
+    if (depth === chars.length) {
       node.isEnd = false;
       // Delete this node if it has no children
       return node.children.size === 0;
     }
 
-    const ch = word[depth]!;
+    const ch = chars[depth]!;
     const child = node.children.get(ch);
     if (child === undefined) return false;
 
-    const shouldDeleteChild = this.deleteHelper(child, word, depth + 1);
+    const shouldDeleteChild = this.deleteHelper(child, chars, depth + 1);
 
     if (shouldDeleteChild) {
       node.children.delete(ch);

@@ -58,5 +58,13 @@ describe('fibonacci', () => {
     it('computes fib(70) correctly', () => {
       expect(fibTabulated(70)).toBe(190392490709135);
     });
+
+    it('is exact up to n = 78 and overflows to Infinity from n = 1477', () => {
+      expect(fibTabulated(78)).toBe(8944394323791464);
+      expect(Number.isSafeInteger(fibTabulated(78))).toBe(true);
+      expect(Number.isSafeInteger(fibTabulated(79))).toBe(false);
+      expect(Number.isFinite(fibTabulated(1476))).toBe(true);
+      expect(fibTabulated(1477)).toBe(Infinity);
+    });
   });
 });

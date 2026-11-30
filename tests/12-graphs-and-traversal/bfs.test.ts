@@ -64,6 +64,28 @@ describe('BFS', () => {
       expect(result.order[0]).toBe(1);
       expect(result.order).toHaveLength(5);
     });
+
+    it('should reproduce the trace in the book', () => {
+      // Chapter 12, "Breadth-first search (BFS)", trace from vertex 1.
+      const g = buildUndirectedGraph();
+      const result = bfs(g, 1);
+      expect(result.order).toEqual([1, 2, 3, 4, 5]);
+      expect([...result.distance]).toEqual([
+        [1, 0],
+        [2, 1],
+        [3, 1],
+        [4, 2],
+        [5, 2],
+      ]);
+      // 4 is adjacent to both 2 and 3; it gets parent 2, dequeued first.
+      expect([...result.parent]).toEqual([
+        [1, undefined],
+        [2, 1],
+        [3, 1],
+        [4, 2],
+        [5, 2],
+      ]);
+    });
   });
 
   describe('directed graph', () => {

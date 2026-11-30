@@ -46,8 +46,13 @@ describe('intervalScheduling', () => {
       { start: 8, end: 11 },
     ];
     const result = intervalScheduling(intervals);
-    // Optimal: [1,4], [5,7], [8,11]
+    // The example of the book: activities A, D, G.
     expect(result.count).toBe(3);
+    expect(result.selected).toEqual([
+      { start: 1, end: 4 },
+      { start: 5, end: 7 },
+      { start: 8, end: 11 },
+    ]);
     // Verify all selected intervals are mutually non-overlapping.
     for (let i = 1; i < result.selected.length; i++) {
       expect(result.selected[i]!.start).toBeGreaterThanOrEqual(

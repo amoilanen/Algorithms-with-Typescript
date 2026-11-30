@@ -92,6 +92,29 @@ describe('fractionalKnapsack', () => {
     expect(fractional!.value).toBeCloseTo(80);
   });
 
+  it('packs the book example in ratio order: all of A, all of B, 2/3 of C', () => {
+    const items: FractionalKnapsackItem[] = [
+      { weight: 10, value: 60 },
+      { weight: 20, value: 100 },
+      { weight: 30, value: 120 },
+    ];
+    const result = fractionalKnapsack(items, 50);
+    expect(result.packedItems.map((p) => p.index)).toEqual([0, 1, 2]);
+    expect(result.packedItems.map((p) => p.weight)).toEqual([10, 20, 20]);
+    expect(result.packedItems[2]!.fraction).toBeCloseTo(2 / 3);
+    expect(result.packedItems.map((p) => p.value)).toEqual([60, 100, 80]);
+  });
+
+  it('beats greedy 0/1 on the book counterexample by taking half of B', () => {
+    const items: FractionalKnapsackItem[] = [
+      { weight: 10, value: 60 },
+      { weight: 20, value: 100 },
+    ];
+    const result = fractionalKnapsack(items, 20);
+    expect(result.maxValue).toBe(110);
+    expect(result.packedItems[1]!.fraction).toBe(0.5);
+  });
+
   // ── Exact fit ─────────────────────────────────────────────────
 
   it('handles exact capacity match (no fractions needed)', () => {

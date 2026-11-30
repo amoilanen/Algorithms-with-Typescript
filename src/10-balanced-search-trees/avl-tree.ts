@@ -1,5 +1,6 @@
 import type { Comparator } from '../types';
 import { numberComparator } from '../types';
+import { Queue } from '../07-arrays-linked-lists-stacks-queues/queue';
 
 /**
  * A node in an AVL tree.
@@ -56,39 +57,35 @@ export class AVLTree<T> {
 
   /**
    * Insert a value into the AVL tree.
-   * Duplicates are allowed and placed in the right subtree.
+   * Returns true if the value was inserted, or false if it was already
+   * present, in which case the tree is left unchanged.
    */
-  insert(value: T): void {
-    const newNode = new AVLNode(value);
-    this.count++;
-
-    if (this.root === null) {
-      this.root = newNode;
-      return;
-    }
-
-    // Standard BST insert
+  insert(value: T): boolean {
+    // Standard BST insert (Chapter 9)
+    let parent: AVLNode<T> | null = null;
     let current = this.root;
-    for (;;) {
-      if (this.compare(value, current.value) < 0) {
-        if (current.left === null) {
-          current.left = newNode;
-          newNode.parent = current;
-          break;
-        }
-        current = current.left;
-      } else {
-        if (current.right === null) {
-          current.right = newNode;
-          newNode.parent = current;
-          break;
-        }
-        current = current.right;
-      }
+    let cmp = 0;
+    while (current !== null) {
+      cmp = this.compare(value, current.value);
+      if (cmp === 0) return false; // already in the tree
+      parent = current;
+      current = cmp < 0 ? current.left : current.right;
     }
+
+    const newNode = new AVLNode(value);
+    newNode.parent = parent;
+    if (parent === null) {
+      this.root = newNode;
+    } else if (cmp < 0) {
+      parent.left = newNode;
+    } else {
+      parent.right = newNode;
+    }
+    this.count++;
 
     // Walk up and rebalance
     this.rebalanceUp(newNode.parent);
+    return true;
   }
 
   /**
@@ -135,9 +132,9 @@ export class AVLTree<T> {
   }
 
   /**
-   * Find the in-order successor (smallest value strictly greater than the
-   * given value).  Returns undefined if no successor exists or the value is
-   * not in the tree.
+   * Find the in-order successor: the smallest value in the tree that is
+   * greater than `value`.  Returns undefined if no successor exists or the
+   * value is not in the tree.
    */
   successor(value: T): T | undefined {
     const node = this.search(value);
@@ -147,8 +144,9 @@ export class AVLTree<T> {
   }
 
   /**
-   * Find the in-order predecessor (largest value strictly less than the
-   * given value).
+   * Find the in-order predecessor: the largest value in the tree that is
+   * less than `value`.  Returns undefined if no predecessor exists or the
+   * value is not in the tree.
    */
   predecessor(value: T): T | undefined {
     const node = this.search(value);
@@ -182,12 +180,13 @@ export class AVLTree<T> {
   levelOrder(): T[] {
     if (this.root === null) return [];
     const result: T[] = [];
-    const queue: AVLNode<T>[] = [this.root];
-    while (queue.length > 0) {
-      const node = queue.shift()!;
+    const queue = new Queue<AVLNode<T>>();
+    queue.enqueue(this.root);
+    while (!queue.isEmpty) {
+      const node = queue.dequeue()!;
       result.push(node.value);
-      if (node.left !== null) queue.push(node.left);
-      if (node.right !== null) queue.push(node.right);
+      if (node.left !== null) queue.enqueue(node.left);
+      if (node.right !== null) queue.enqueue(node.right);
     }
     return result;
   }

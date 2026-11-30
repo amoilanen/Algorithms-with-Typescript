@@ -1,5 +1,57 @@
 import { describe, it, expect } from 'vitest';
-import { CompressedTrie } from '../../src/19-tries-and-string-data-structures/compressed-trie';
+import {
+  CompressedTrie,
+  CompressedTrieNode,
+} from '../../src/19-tries-and-string-data-structures/compressed-trie';
+
+function rootOf(t: CompressedTrie): CompressedTrieNode {
+  return (t as unknown as { root: CompressedTrieNode }).root;
+}
+
+/**
+ * The shape of a compressed trie as a string, to compare with the drawings
+ * in the chapter: each child is written as its edge label, followed by '*'
+ * if it is an end-of-word node and by its own children in parentheses.
+ */
+function shape(t: CompressedTrie): string {
+  const describeChildren = (node: CompressedTrieNode): string =>
+    [...node.children.keys()]
+      .sort()
+      .map((key) => {
+        const child = node.children.get(key)!;
+        const below = describeChildren(child);
+        return (
+          child.label + (child.isEnd ? '*' : '') + (below ? `(${below})` : '')
+        );
+      })
+      .join(',');
+  return describeChildren(rootOf(t));
+}
+
+/**
+ * Check the compressed trie invariant below node: every node other than
+ * the root has a non-empty label, is keyed by the first character of its
+ * label, and is an end-of-word node or has at least two children.
+ */
+function invariantHolds(node: CompressedTrieNode): boolean {
+  return [...node.children.entries()].every(
+    ([key, child]) =>
+      child.label.length > 0 &&
+      child.label[0] === key &&
+      (child.isEnd || child.children.size >= 2) &&
+      invariantHolds(child),
+  );
+}
+
+const CLASSIC = [
+  'romane',
+  'romanus',
+  'romulus',
+  'rubens',
+  'ruber',
+  'rubicon',
+  'rubicundus',
+];
 
 describe('CompressedTrie', () => {
   // ── Construction and empty state ──────────────────────────────────
@@ -361,6 +413,50 @@ describe('CompressedTrie', () => {
     });
   });
 
+  // ── The chapter's trace ───────────────────────────────────────────
+
+  describe('trace from the chapter', () => {
+    it('splits edges as in the insertion table', () => {
+      const t = new CompressedTrie();
+      const shapes = [
+        'romane*',
+        'roman(e*,us*)',
+        'rom(an(e*,us*),ulus*)',
+        'r(om(an(e*,us*),ulus*),ubens*)',
+        'r(om(an(e*,us*),ulus*),ube(ns*,r*))',
+        'r(om(an(e*,us*),ulus*),ub(e(ns*,r*),icon*))',
+        'r(om(an(e*,us*),ulus*),ub(e(ns*,r*),ic(on*,undus*)))',
+      ];
+      CLASSIC.forEach((w, i) => {
+        t.insert(w);
+        expect(shape(t)).toBe(shapes[i]);
+      });
+      // 7 words, 14 nodes: the bound of 2n nodes is reached
+      expect(t.nodeCount()).toBe(14);
+    });
+
+    it('splits an edge where a word ends, and merges it back on delete', () => {
+      const t = new CompressedTrie();
+      for (const w of CLASSIC) t.insert(w);
+      const before = shape(t);
+
+      t.insert('ro');
+      expect(shape(t)).toBe(
+        'r(o*(m(an(e*,us*),ulus*)),ub(e(ns*,r*),ic(on*,undus*)))',
+      );
+      t.delete('ro');
+      expect(shape(t)).toBe(before);
+    });
+
+    it('removes a leaf and merges its parent on delete', () => {
+      const t = new CompressedTrie();
+      for (const w of CLASSIC) t.insert(w);
+      t.delete('romulus');
+      expect(shape(t)).toBe('r(oman(e*,us*),ub(e(ns*,r*),ic(on*,undus*)))');
+      expect(t.nodeCount()).toBe(12);
+    });
+  });
+
   // ── Compression verification ──────────────────────────────────────
 
   describe('compression', () => {
@@ -394,6 +490,13 @@ describe('CompressedTrie', () => {
       t.insert('abcdefghijklmnop');
       // root + single leaf with full label
       expect(t.nodeCount()).toBe(2);
+    });
+
+    it('keeps an end-of-word node with a single child', () => {
+      const t = new CompressedTrie();
+      t.insert('test');
+      t.insert('testing');
+      expect(shape(t)).toBe('test*(ing*)');
     });
   });
 
@@ -447,6 +550,41 @@ describe('CompressedTrie', () => {
         'prefix_beta',
         'prefix_gamma',
       ]);
+    });
+
+    it('agrees with a Set and keeps the invariant and at most 2n nodes', () => {
+      let seed = 1;
+      const random = (k: number): number => {
+        seed = (seed * 1103515245 + 12345) % 2147483648;
+        return seed % k;
+      };
+      const randomWord = (): string => {
+        let w = '';
+        for (let len = random(7); len > 0; len--) w += 'ab'[random(2)];
+        return w;
+      };
+
+      const t = new CompressedTrie();
+      const reference = new Set<string>();
+      for (let step = 0; step < 2000; step++) {
+        const w = randomWord();
+        if (random(2) === 0) {
+          t.insert(w);
+          reference.add(w);
+        } else {
+          expect(t.delete(w)).toBe(reference.delete(w));
+        }
+        expect(invariantHolds(rootOf(t))).toBe(true);
+        expect(t.nodeCount()).toBeLessThanOrEqual(
+          Math.max(1, 2 * reference.size),
+        );
+        const q = randomWord();
+        const expected = [...reference].filter((x) => x.startsWith(q)).sort();
+        expect(t.search(q)).toBe(reference.has(q));
+        expect(t.startsWith(q)).toBe(expected.length > 0);
+        expect(t.autocomplete(q)).toEqual(expected);
+        expect(t.size).toBe(reference.size);
+      }
     });
 
     it('handles the pathological case of successive single-char extensions', () => {

@@ -12,7 +12,9 @@
  * the flow is augmented by the bottleneck capacity along that path.
  *
  * ### Complexity
- * - Time:  O(V · E²)
+ * - Time:  O(V · E²): at most V · E augmentations, each found by a BFS in
+ *          O(V + E) time, and E ≥ V − 1 when every vertex lies on a path
+ *          from the source to the sink.
  * - Space: O(V + E) for the residual graph and BFS structures
  *
  * @module
@@ -43,21 +45,25 @@ export interface MaxFlowResult<T> {
 }
 
 /**
- * Internal representation of the residual graph using adjacency lists.
+ * The residual graph of a flow network.
  *
- * Each entry in `capacity` stores the residual capacity of an edge.
- * Forward edges start with the original capacity; reverse edges start at 0.
+ * For every ordered pair (u, v) of vertices joined by an edge in either
+ * direction, we store only the residual capacity
+ * c_f(u, v) = c(u, v) - f(u, v) + f(v, u). Forward edges start with the
+ * original capacity; reverse edges start at 0. Pushing flow from u to v
+ * decreases c_f(u, v) and increases c_f(v, u) by the same amount; the flow
+ * itself is recovered at the end (see `getFlowEdges`).
  *
  * Vertices of any type are mapped to sequential integer IDs so that edge
  * keys can be computed without relying on `String()` (which would break
  * for object-valued vertices).
  */
 class ResidualGraph<T> {
-  /** adjacency list: vertex → set of neighbors in residual graph */
+  /** adjacency list: vertex → vertices joined to it by an edge of G */
   private adj = new Map<T, Set<T>>();
-  /** residual capacity keyed by packed integer pair */
+  /** residual capacity c_f(u, v), keyed by the pair (u, v) */
   private cap = new Map<number, number>();
-  /** original total capacity keyed by packed integer pair */
+  /** original capacity c(u, v), keyed by the pair (u, v) */
   private origCap = new Map<number, number>();
   /** vertex → unique integer id */
   private idOf = new Map<T, number>();
@@ -73,10 +79,13 @@ class ResidualGraph<T> {
   }
 
   /**
-   * Pack two vertex ids into a single number for use as a Map key.
-   * We use Cantor pairing which is safe for non-negative integers.
+   * A single number identifying the ordered pair (from, to), for use as a
+   * Map key. We use Cantor pairing of the two vertex ids, which gives
+   * distinct pairs of non-negative integers distinct keys.
    */
-  private pairKey(a: number, b: number): number {
+  private key(from: T, to: T): number {
+    const a = this.getId(from);
+    const b = this.getId(to);
     return ((a + b) * (a + b + 1)) / 2 + b;
   }
 
@@ -99,12 +108,12 @@ class ResidualGraph<T> {
     // Ensure the reverse edge exists in the adjacency list (for residual flow).
     this.adj.get(to)!.add(from);
 
-    const fwdKey = this.pairKey(this.getId(from), this.getId(to));
+    const fwdKey = this.key(from, to);
     this.cap.set(fwdKey, (this.cap.get(fwdKey) ?? 0) + capacity);
     this.origCap.set(fwdKey, (this.origCap.get(fwdKey) ?? 0) + capacity);
 
     // Initialize reverse edge capacity to 0 if it doesn't exist.
-    const revKey = this.pairKey(this.getId(to), this.getId(from));
+    const revKey = this.key(to, from);
     if (!this.cap.has(revKey)) {
       this.cap.set(revKey, 0);
       this.origCap.set(revKey, 0);
@@ -112,11 +121,7 @@ class ResidualGraph<T> {
   }
 
   getResidualCapacity(from: T, to: T): number {
-    return this.cap.get(this.pairKey(this.getId(from), this.getId(to))) ?? 0;
-  }
-
-  getOriginalCapacity(from: T, to: T): number {
-    return this.origCap.get(this.pairKey(this.getId(from), this.getId(to))) ?? 0;
+    return this.cap.get(this.key(from, to)) ?? 0;
   }
 
   /**
@@ -124,8 +129,8 @@ class ResidualGraph<T> {
    * Decreases forward residual capacity and increases reverse residual capacity.
    */
   pushFlow(from: T, to: T, amount: number): void {
-    const fwdKey = this.pairKey(this.getId(from), this.getId(to));
-    const revKey = this.pairKey(this.getId(to), this.getId(from));
+    const fwdKey = this.key(from, to);
+    const revKey = this.key(to, from);
     this.cap.set(fwdKey, this.cap.get(fwdKey)! - amount);
     this.cap.set(revKey, this.cap.get(revKey)! + amount);
   }
@@ -135,21 +140,22 @@ class ResidualGraph<T> {
   }
 
   /**
-   * BFS from `source` to `sink` in the residual graph.
-   * Returns the parent map if a path is found, or `null` otherwise.
+   * BFS from `source` along edges with positive residual capacity, stopping
+   * as soon as `sink` is discovered. Returns the BFS parent of every
+   * discovered vertex (the source maps to `null`). If `sink` is among them,
+   * following parents back from it gives a shortest augmenting path;
+   * otherwise the discovered vertices are exactly those reachable from
+   * `source` in the residual graph.
    */
-  bfs(source: T, sink: T): Map<T, T | null> | null {
+  bfs(source: T, sink: T): Map<T, T | null> {
     const parent = new Map<T, T | null>();
     parent.set(source, null);
 
     const queue: T[] = [source];
     let head = 0;
 
-    while (head < queue.length) {
+    while (head < queue.length && !parent.has(sink)) {
       const u = queue[head++]!;
-
-      if (u === sink) return parent;
-
       for (const v of this.getNeighbors(u)) {
         if (!parent.has(v) && this.getResidualCapacity(u, v) > 0) {
           parent.set(v, u);
@@ -158,7 +164,28 @@ class ResidualGraph<T> {
       }
     }
 
-    return null; // sink not reachable
+    return parent;
+  }
+
+  /**
+   * The flow on each original edge. For a pair of vertices,
+   * c(u, v) - c_f(u, v) = f(u, v) - f(v, u) is the net flow from u to v,
+   * and the flow on (u, v) is its positive part. When the network has
+   * parallel edges, the flow of their pair is distributed greedily across
+   * them in input order (fill each up to its capacity).
+   */
+  getFlowEdges(edges: { from: T; to: T; capacity: number }[]): FlowEdge<T>[] {
+    // Flow of each vertex pair not yet assigned to one of its edges.
+    const unassigned = new Map<number, number>();
+    return edges.map(({ from, to, capacity }) => {
+      const pair = this.key(from, to);
+      const pairFlow =
+        unassigned.get(pair) ??
+        Math.max(0, this.origCap.get(pair)! - this.cap.get(pair)!);
+      const flow = Math.min(capacity, pairFlow);
+      unassigned.set(pair, pairFlow - flow);
+      return { from, to, capacity, flow };
+    });
   }
 }
 
@@ -196,12 +223,10 @@ export function edmondsKarp<T>(
   }
 
   let maxFlow = 0;
+  let parent = residual.bfs(source, sink);
 
-  // Repeatedly find shortest augmenting paths via BFS.
-  while (true) {
-    const parent = residual.bfs(source, sink);
-    if (parent === null) break; // No augmenting path — we're done.
-
+  // Repeat while BFS finds a (shortest) augmenting path.
+  while (parent.has(sink)) {
     // Find the bottleneck capacity along the path.
     let bottleneck = Infinity;
     let v: T = sink;
@@ -220,72 +245,14 @@ export function edmondsKarp<T>(
     }
 
     maxFlow += bottleneck;
+    parent = residual.bfs(source, sink);
   }
 
-  // Build the flow assignment for original edges.
-  // Flow on an original edge (u, v) = originalCapacity(u, v) - residualCapacity(u, v).
-  // When parallel edges exist, total flow for a (u, v) pair is distributed
-  // greedily across the original edges (fill each up to its capacity).
-  //
-  // Group edges by identity-safe (from, to) pairs using a Map keyed by the
-  // actual vertex references.
-  const pairFlow = new Map<T, Map<T, number>>();
-
-  const getPairFlow = (from: T, to: T): number => {
-    let innerMap = pairFlow.get(from);
-    if (!innerMap) {
-      innerMap = new Map();
-      pairFlow.set(from, innerMap);
-    }
-    let flow = innerMap.get(to);
-    if (flow === undefined) {
-      const origCap = residual.getOriginalCapacity(from, to);
-      const resCap = residual.getResidualCapacity(from, to);
-      flow = origCap - resCap;
-      innerMap.set(to, flow);
-    }
-    return flow;
-  };
-
-  const usedFlow = new Map<T, Map<T, number>>();
-
-  const getUsed = (from: T, to: T): number => {
-    return usedFlow.get(from)?.get(to) ?? 0;
-  };
-
-  const addUsed = (from: T, to: T, amount: number): void => {
-    let innerMap = usedFlow.get(from);
-    if (!innerMap) {
-      innerMap = new Map();
-      usedFlow.set(from, innerMap);
-    }
-    innerMap.set(to, (innerMap.get(to) ?? 0) + amount);
-  };
-
-  const flowEdges: FlowEdge<T>[] = [];
-  for (const { from, to, capacity } of edges) {
-    const totalFlow = getPairFlow(from, to);
-    const remaining = totalFlow - getUsed(from, to);
-    const edgeFlow = Math.min(capacity, Math.max(0, remaining));
-    flowEdges.push({ from, to, capacity, flow: edgeFlow });
-    addUsed(from, to, edgeFlow);
-  }
-
-  // Compute the minimum cut: vertices reachable from source in the final
-  // residual graph (the source side of the min s-t cut).
-  const minCut = new Set<T>();
-  minCut.add(source);
-  const queue: T[] = [source];
-  let head = 0;
-  while (head < queue.length) {
-    const u = queue[head++]!;
-    for (const v of residual.getNeighbors(u)) {
-      if (!minCut.has(v) && residual.getResidualCapacity(u, v) > 0) {
-        minCut.add(v);
-        queue.push(v);
-      }
-    }
-  }
+  // The last search did not reach the sink, so it discovered exactly the
+  // vertices reachable from the source in the final residual graph: the
+  // source side of a minimum cut.
+  const minCut = new Set(parent.keys());
+  const flowEdges = residual.getFlowEdges(edges);
 
   return { maxFlow, flowEdges, minCut };
 }

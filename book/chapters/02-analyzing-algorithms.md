@@ -268,7 +268,7 @@ Consider a dynamic array (like JavaScript's `Array` or `std::vector` in C++) tha
 
 At first glance, this seems concerning: a single `append` can cost $O(n)$. But resizes happen infrequently — only when the size reaches a power of 2. Let us analyze the cost of $n$ consecutive appends starting from an empty array.
 
-The resize operations happen at sizes 1, 2, 4, 8, $\ldots$, $2^k$, where $2^k \leq n$. The total copying cost across all resizes is:
+The resize operations happen at sizes 1, 2, 4, 8, $\ldots$, $2^k$, where $2^k < n$, because the array holds at most $n - 1$ elements when the last append begins. The total copying cost across all resizes is:
 
 $$1 + 2 + 4 + 8 + \cdots + 2^k = 2^{k+1} - 1 < 2n.$$
 

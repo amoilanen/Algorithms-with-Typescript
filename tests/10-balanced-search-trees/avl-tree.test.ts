@@ -1,26 +1,54 @@
 import { describe, it, expect } from 'vitest';
-import { AVLTree } from '../../src/10-balanced-search-trees/avl-tree';
+import { AVLTree, AVLNode } from '../../src/10-balanced-search-trees/avl-tree';
+
+/** The root node, found through the public API (`search` stops at the root). */
+function rootOf(tree: AVLTree<number>): AVLNode<number> | null {
+  const first = tree.levelOrder()[0];
+  return first === undefined ? null : tree.search(first);
+}
 
 /**
- * Verify the AVL invariant: for every node, |height(left) − height(right)| ≤ 1.
- *
- * Walks the tree using the level-order traversal to access nodes, then checks
- * the tree height stays logarithmic.  Because the internal node structure is
- * not exposed, we verify the invariant indirectly by checking:
- *   1. In-order traversal is sorted (BST property).
- *   2. Tree height ≤ 1.44 log₂(n + 2) (AVL height bound).
+ * Verify the AVL invariant on the actual nodes: every stored height is
+ * correct, every balance factor is −1, 0 or +1, and parent pointers agree with
+ * child pointers.  Also checks that the inorder traversal is sorted and that
+ * the height obeys the bound h ≤ log_φ(n + 1) − 1 proved in the text.
  */
 function verifyAVLInvariant(tree: AVLTree<number>): void {
   const sorted = tree.inorder();
   for (let i = 1; i < sorted.length; i++) {
-    expect(sorted[i]).toBeGreaterThanOrEqual(sorted[i - 1]);
+    expect(sorted[i]).toBeGreaterThan(sorted[i - 1]);
   }
 
+  const errors: string[] = [];
+  const check = (
+    node: AVLNode<number> | null,
+    parent: AVLNode<number> | null,
+  ): number => {
+    if (node === null) return -1;
+    if (node.parent !== parent) errors.push(`parent of ${node.value}`);
+    const hl = check(node.left, node);
+    const hr = check(node.right, node);
+    if (node.height !== 1 + Math.max(hl, hr)) {
+      errors.push(`height of ${node.value}`);
+    }
+    if (Math.abs(hl - hr) > 1) errors.push(`balance of ${node.value}`);
+    return 1 + Math.max(hl, hr);
+  };
+  check(rootOf(tree), null);
+  expect(errors).toEqual([]);
+
   if (tree.size > 0) {
-    // AVL height bound: h ≤ 1.44 * log₂(n + 2) − 0.328
-    const maxHeight = 1.44 * Math.log2(tree.size + 2);
-    expect(tree.height()).toBeLessThanOrEqual(maxHeight);
+    const phi = (1 + Math.sqrt(5)) / 2;
+    const maxHeight = Math.log(tree.size + 1) / Math.log(phi) - 1;
+    expect(tree.height()).toBeLessThanOrEqual(maxHeight + 1e-9);
   }
+}
+
+/** Balance factor of the node holding `value` (values assumed distinct). */
+function bf(tree: AVLTree<number>, value: number): number {
+  const node = tree.search(value)!;
+  const h = (n: AVLNode<number> | null): number => (n === null ? -1 : n.height);
+  return h(node.left) - h(node.right);
 }
 
 describe('AVLTree', () => {
@@ -229,26 +257,33 @@ describe('AVLTree', () => {
   });
 
   describe('duplicate handling', () => {
-    it('should allow duplicate values', () => {
+    it('should report whether a value was inserted', () => {
       const tree = new AVLTree<number>();
-      tree.insert(10);
-      tree.insert(10);
-      tree.insert(10);
+      expect(tree.insert(10)).toBe(true);
+      expect(tree.insert(5)).toBe(true);
+      expect(tree.insert(10)).toBe(false);
+      expect(tree.insert(5)).toBe(false);
+    });
+
+    it('should leave the tree unchanged when inserting a value already present', () => {
+      const tree = new AVLTree<number>();
+      for (const v of [10, 10, 10, 5, 15, 5]) tree.insert(v);
 
       expect(tree.size).toBe(3);
-      expect(tree.inorder()).toEqual([10, 10, 10]);
+      expect(tree.inorder()).toEqual([5, 10, 15]);
+      expect(tree.preorder()).toEqual([10, 5, 15]);
       verifyAVLInvariant(tree);
     });
 
-    it('should delete only one occurrence of a duplicate', () => {
+    it('should insert a value again after it was deleted', () => {
       const tree = new AVLTree<number>();
-      tree.insert(10);
-      tree.insert(5);
-      tree.insert(10);
+      for (const v of [10, 5, 15]) tree.insert(v);
 
       expect(tree.delete(10)).toBe(true);
-      expect(tree.size).toBe(2);
-      expect(tree.has(10)).toBe(true);
+      expect(tree.has(10)).toBe(false);
+      expect(tree.insert(10)).toBe(true);
+      expect(tree.size).toBe(3);
+      expect(tree.inorder()).toEqual([5, 10, 15]);
       verifyAVLInvariant(tree);
     });
   });
@@ -489,12 +524,13 @@ describe('AVLTree', () => {
       }
       for (const v of values) tree.insert(v);
 
-      expect(tree.size).toBe(1000);
+      // Repeated random values are stored once
+      expect(tree.size).toBe(new Set(values).size);
       verifyAVLInvariant(tree);
 
       const sorted = tree.inorder();
       for (let i = 1; i < sorted.length; i++) {
-        expect(sorted[i]).toBeGreaterThanOrEqual(sorted[i - 1]);
+        expect(sorted[i]).toBeGreaterThan(sorted[i - 1]);
       }
     });
 
@@ -515,6 +551,52 @@ describe('AVLTree', () => {
       for (let i = 0; i < remaining.length; i++) {
         expect(remaining[i]).toBe(i * 2 + 1);
       }
+    });
+  });
+
+  describe('book traces (Chapter 10)', () => {
+    it('inserts 1, 2, 3, 4, 5 with left rotations at 1 and at 3', () => {
+      const tree = new AVLTree<number>();
+      const shapes: number[][] = [];
+      for (const v of [1, 2, 3, 4, 5]) {
+        tree.insert(v);
+        shapes.push(tree.preorder());
+        verifyAVLInvariant(tree);
+      }
+      expect(shapes).toEqual([
+        [1],
+        [1, 2],
+        [2, 1, 3],
+        [2, 1, 3, 4],
+        [2, 1, 4, 3, 5],
+      ]);
+      expect(bf(tree, 2)).toBe(-1);
+      expect(tree.height()).toBe(2);
+    });
+
+    it('deletes 1 (Right-Right, right child bf 0), then 5 (Left-Right)', () => {
+      const tree = new AVLTree<number>();
+      for (const v of [1, 2, 3, 4, 5]) tree.insert(v);
+
+      tree.delete(1);
+      expect(tree.preorder()).toEqual([4, 2, 3, 5]);
+      expect(bf(tree, 4)).toBe(1);
+      expect(bf(tree, 2)).toBe(-1);
+      expect(tree.height()).toBe(2);
+      verifyAVLInvariant(tree);
+
+      tree.delete(5);
+      expect(tree.preorder()).toEqual([3, 2, 4]);
+      expect(tree.height()).toBe(1);
+      verifyAVLInvariant(tree);
+    });
+
+    it('keeps a single copy of a repeated value, so no rotation happens', () => {
+      const tree = new AVLTree<number>();
+      for (const v of [1, 1, 1]) tree.insert(v);
+      expect(tree.size).toBe(1);
+      expect(rootOf(tree)!.left).toBeNull();
+      expect(rootOf(tree)!.right).toBeNull();
     });
   });
 });

@@ -57,28 +57,26 @@ export function prim<T>(graph: Graph<T>, start?: T): MSTResult<T> {
   // Min-heap ordered by edge weight.
   const heap = new BinaryHeap<HeapEntry<T>>((a, b) => a.weight - b.weight);
 
-  // Seed the heap with all edges from the source.
-  visited.add(source);
-  for (const [neighbor, weight] of graph.getNeighbors(source)) {
-    heap.insert({ vertex: neighbor, weight, from: source });
-  }
-
-  while (!heap.isEmpty && visited.size < vertices.length) {
-    const entry = heap.extract()!;
-
-    if (visited.has(entry.vertex)) continue;
-
-    // Add this vertex to the tree.
-    visited.add(entry.vertex);
-    mstEdges.push({ from: entry.from, to: entry.vertex, weight: entry.weight });
-    totalWeight += entry.weight;
-
-    // Add all edges from the newly added vertex to the frontier.
-    for (const [neighbor, weight] of graph.getNeighbors(entry.vertex)) {
+  // Put `v` into the tree and add its edges to vertices outside the tree
+  // to the frontier.
+  const addToTree = (v: T): void => {
+    visited.add(v);
+    for (const [neighbor, weight] of graph.getNeighbors(v)) {
       if (!visited.has(neighbor)) {
-        heap.insert({ vertex: neighbor, weight, from: entry.vertex });
+        heap.insert({ vertex: neighbor, weight, from: v });
       }
     }
+  };
+
+  addToTree(source);
+  while (!heap.isEmpty && visited.size < vertices.length) {
+    const entry = heap.extract()!;
+    // A stale entry: its vertex joined the tree after the entry was inserted.
+    if (visited.has(entry.vertex)) continue;
+
+    mstEdges.push({ from: entry.from, to: entry.vertex, weight: entry.weight });
+    totalWeight += entry.weight;
+    addToTree(entry.vertex);
   }
 
   return { edges: mstEdges, weight: totalWeight };

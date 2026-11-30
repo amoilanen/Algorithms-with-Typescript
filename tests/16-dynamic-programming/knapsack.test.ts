@@ -49,6 +49,30 @@ describe('knapsack', () => {
     expect(result.totalWeight).toBe(50);
   });
 
+  it('reproduces the book table for the classic example', () => {
+    const items: KnapsackItem[] = [
+      { weight: 10, value: 60 },
+      { weight: 20, value: 100 },
+      { weight: 30, value: 120 },
+    ];
+    // dp[i][w] is the best value using the first i items with capacity w.
+    const dp = (i: number, w: number) =>
+      knapsack(items.slice(0, i), w).maxValue;
+    const columns = [0, 10, 20, 30, 40, 50];
+    expect([0, 1, 2, 3].map((i) => columns.map((w) => dp(i, w)))).toEqual([
+      [0, 0, 0, 0, 0, 0],
+      [0, 60, 60, 60, 60, 60],
+      [0, 60, 100, 160, 160, 160],
+      [0, 60, 100, 160, 180, 220],
+    ]);
+    // All weights are multiples of 10, so rows are constant in between.
+    for (let i = 0; i <= 3; i++) {
+      for (let w = 0; w <= 50; w++) {
+        expect(dp(i, w)).toBe(dp(i, 10 * Math.floor(w / 10)));
+      }
+    }
+  });
+
   it('takes all items if capacity is sufficient', () => {
     const items: KnapsackItem[] = [
       { weight: 1, value: 10 },

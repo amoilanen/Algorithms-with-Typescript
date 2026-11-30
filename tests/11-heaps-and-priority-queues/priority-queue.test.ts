@@ -47,6 +47,16 @@ describe('PriorityQueue', () => {
       expect(results.sort()).toEqual(['a', 'b', 'c']);
     });
 
+    it('should not keep insertion order among equal priorities (example in the chapter)', () => {
+      const pq = new PriorityQueue<string>();
+      pq.enqueue('a', 1);
+      pq.enqueue('b', 1);
+      pq.enqueue('c', 1);
+
+      const order = [pq.dequeue(), pq.dequeue(), pq.dequeue()];
+      expect(order).toEqual(['a', 'c', 'b']);
+    });
+
     it('should peek without removing', () => {
       const pq = new PriorityQueue<string>();
       pq.enqueue('a', 5);
@@ -96,6 +106,19 @@ describe('PriorityQueue', () => {
       const found = pq.changePriority('urgent', 100);
       expect(found).toBe(true);
       expect(pq.peek()).toBe('normal');
+    });
+
+    it('should change only the first matching entry in heap-array order', () => {
+      const pq = new PriorityQueue<string>();
+      pq.enqueue('x', 5);
+      pq.enqueue('x', 7);
+      pq.enqueue('y', 6);
+      // Heap array: [x/5, x/7, y/6]; the entry x/5 at index 0 is the one changed.
+      expect(pq.changePriority('x', 10)).toBe(true);
+      const priorities = pq.toArray().map((e) => e.priority);
+      expect(priorities.sort((a, b) => a - b)).toEqual([6, 7, 10]);
+      const order = [pq.dequeue(), pq.dequeue(), pq.dequeue()];
+      expect(order).toEqual(['y', 'x', 'x']);
     });
 
     it('should return false for a non-existent value', () => {

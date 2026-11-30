@@ -4,17 +4,7 @@ import { dijkstra, reconstructPath } from '../../src/13-shortest-paths/dijkstra'
 
 describe('Dijkstra', () => {
   describe('basic directed graph', () => {
-    // Classic CLRS-style example:
-    //   s --10--> t --1--> x
-    //   |         |        ^
-    //   5         2        |
-    //   v         v        |
-    //   y --3---> t        |
-    //   |                  |
-    //   +--------9-------->x
-    //   y --2--> x  (alternative)
-    //
-    // Let's use a concrete CLRS-like graph:
+    // The graph of the Dijkstra trace in the book (Chapter 13):
     //   s->t:10, s->y:5, t->y:2, t->x:1, y->t:3, y->x:9, x->z:4, z->x:6, z->s:7
     function buildCLRSGraph(): Graph<string> {
       const g = new Graph<string>(true);
@@ -142,6 +132,21 @@ describe('Dijkstra', () => {
       const { dist } = dijkstra(g, 0);
       expect(dist.get(0)).toBe(0);
       expect(dist.get(1)).toBe(3);
+    });
+  });
+
+  describe('negative edge weight (the graph of Exercise 13.2)', () => {
+    it('should lower d[b] after visiting b but not pass the improvement on to c', () => {
+      const g = new Graph<string>(true);
+      g.addEdge('s', 'a', 2);
+      g.addEdge('a', 'b', -5);
+      g.addEdge('b', 'c', 3);
+      g.addEdge('s', 'b', 1);
+
+      const { dist } = dijkstra(g, 's');
+      expect(dist.get('a')).toBe(2);
+      expect(dist.get('b')).toBe(-3); // correct: s->a->b
+      expect(dist.get('c')).toBe(4); // wrong: delta(s, c) = 0 via s->a->b->c
     });
   });
 });

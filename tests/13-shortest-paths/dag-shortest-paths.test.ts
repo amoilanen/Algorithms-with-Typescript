@@ -44,6 +44,34 @@ describe('DAG Shortest Paths', () => {
     });
   });
 
+  describe('the example in the book', () => {
+    it('should reproduce the trace in the book', () => {
+      const g = new Graph<string>(true);
+      g.addEdge('r', 's', 5);
+      g.addEdge('r', 't', 3);
+      g.addEdge('s', 't', 2);
+      g.addEdge('s', 'x', 6);
+      g.addEdge('t', 'x', 7);
+      g.addEdge('t', 'y', 4);
+      g.addEdge('t', 'z', 2);
+      g.addEdge('x', 'y', -1);
+      g.addEdge('x', 'z', 1);
+      g.addEdge('y', 'z', -2);
+
+      const { dist, parent } = dagShortestPaths(g, 's');
+      expect([...dist]).toEqual([
+        ['r', Infinity], // before s in the topological order: unreachable
+        ['s', 0],
+        ['t', 2],
+        ['x', 6],
+        ['y', 5],
+        ['z', 3],
+      ]);
+      expect(parent.has('r')).toBe(false);
+      expect(reconstructPath(parent, 's', 'z')).toEqual(['s', 'x', 'y', 'z']);
+    });
+  });
+
   describe('DAG with negative weights', () => {
     it('should handle negative edge weights (advantage over Dijkstra)', () => {
       const g = new Graph<number>(true);

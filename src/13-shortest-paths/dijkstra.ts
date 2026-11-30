@@ -18,6 +18,10 @@ export interface ShortestPathResult<T> {
  * Reconstruct the shortest path from `source` to `target` using the parent
  * map produced by a shortest-path algorithm.
  *
+ * The parent map must come from a run without a reachable negative-weight
+ * cycle; otherwise it may contain a cycle, and this function may then
+ * loop forever.
+ *
  * @returns The path as an array of vertices from `source` to `target`, or
  *          `null` if `target` is unreachable.
  */
@@ -48,12 +52,16 @@ export function reconstructPath<T>(
  * The algorithm maintains a set of "finalized" vertices for which the
  * shortest distance is known and repeatedly relaxes outgoing edges.
  *
+ * Instead of a decrease-key operation, a new queue entry is inserted every
+ * time a distance improves; stale entries are skipped when dequeued.
+ *
  * ### Complexity
  * - Time:  O((V + E) log V) with a binary-heap priority queue
- * - Space: O(V)
+ * - Space: O(V + E): the queue can hold up to E + 1 entries
  *
  * @param graph   A weighted graph (directed or undirected) with non-negative
- *                edge weights. Negative weights produce **undefined** behavior.
+ *                edge weights. With negative weights the function still
+ *                terminates, but its distances can be **wrong**.
  * @param source  The source vertex.
  * @returns A {@link ShortestPathResult} with distances and parent pointers.
  * @throws {Error} If `source` is not in the graph.

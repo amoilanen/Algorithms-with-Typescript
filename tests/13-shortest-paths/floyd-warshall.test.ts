@@ -78,6 +78,45 @@ describe('Floyd-Warshall', () => {
     });
   });
 
+  describe('the example in the book', () => {
+    function buildGraph(): Graph<string> {
+      const g = new Graph<string>(true);
+      g.addEdge('a', 'b', 3);
+      g.addEdge('b', 'a', 8);
+      g.addEdge('b', 'c', -2);
+      g.addEdge('a', 'd', 7);
+      g.addEdge('c', 'a', 5);
+      g.addEdge('c', 'd', 1);
+      g.addEdge('d', 'a', 2);
+      return g;
+    }
+
+    it('should number the vertices a, b, c, d in insertion order', () => {
+      expect(floydWarshall(buildGraph()).vertices).toEqual([
+        'a',
+        'b',
+        'c',
+        'd',
+      ]);
+    });
+
+    it('should compute the final matrix of the trace', () => {
+      const result = floydWarshall(buildGraph());
+      expect(result.dist).toEqual([
+        [0, 3, 1, 2],
+        [1, 0, -2, -1],
+        [3, 6, 0, 1],
+        [2, 5, 3, 0],
+      ]);
+      expect(hasNegativeCycle(result)).toBe(false);
+    });
+
+    it('should reconstruct b -> c -> d -> a', () => {
+      const result = floydWarshall(buildGraph());
+      expect(getPath(result, 'b', 'a')).toEqual(['b', 'c', 'd', 'a']);
+    });
+  });
+
   describe('negative weights (no negative cycle)', () => {
     it('should handle negative edge weights correctly', () => {
       const g = new Graph<string>(true);
@@ -97,6 +136,15 @@ describe('Floyd-Warshall', () => {
       g.addEdge('a', 'b', 1);
       g.addEdge('b', 'c', -2);
       g.addEdge('c', 'a', -1); // cycle: a->b->c->a = 1+(-2)+(-1) = -2
+
+      const result = floydWarshall(g);
+      expect(hasNegativeCycle(result)).toBe(true);
+    });
+
+    it('should detect a negative self-loop', () => {
+      const g = new Graph<string>(true);
+      g.addEdge('a', 'a', -1);
+      g.addEdge('a', 'b', 2);
 
       const result = floydWarshall(g);
       expect(hasNegativeCycle(result)).toBe(true);

@@ -1,6 +1,21 @@
 import { describe, it, expect } from 'vitest';
 import { BinarySearchTree } from '../../src/09-trees-and-bst/binary-search-tree';
 
+/**
+ * Check that every node's parent pointer agrees with its parent's child
+ * pointers, reaching each node through search (the root is private).
+ */
+function expectConsistentParents(bst: BinarySearchTree<number>): void {
+  for (const v of bst.inorder()) {
+    const node = bst.search(v)!;
+    if (node.parent !== null) {
+      expect([node.parent.left, node.parent.right]).toContain(node);
+    }
+    if (node.left !== null) expect(node.left.parent).toBe(node);
+    if (node.right !== null) expect(node.right.parent).toBe(node);
+  }
+}
+
 describe('BinarySearchTree', () => {
   describe('empty tree', () => {
     it('should start empty', () => {
@@ -150,32 +165,45 @@ describe('BinarySearchTree', () => {
   });
 
   describe('duplicate handling', () => {
-    it('should allow duplicate values', () => {
+    it('should report whether a value was inserted', () => {
       const bst = new BinarySearchTree<number>();
+      expect(bst.insert(10)).toBe(true);
+      expect(bst.insert(5)).toBe(true);
+      expect(bst.insert(10)).toBe(false);
+      expect(bst.insert(5)).toBe(false);
+    });
+
+    it('should leave the tree unchanged when inserting a value already present', () => {
+      const bst = new BinarySearchTree<number>();
+      for (const v of [10, 5, 15]) bst.insert(v);
+      const node10 = bst.search(10);
+
       bst.insert(10);
-      bst.insert(10);
-      bst.insert(10);
+      bst.insert(15);
 
       expect(bst.size).toBe(3);
-      expect(bst.inorder()).toEqual([10, 10, 10]);
+      expect(bst.preorder()).toEqual([10, 5, 15]);
+      expect(bst.search(10)).toBe(node10);
     });
 
-    it('should find a duplicate value', () => {
+    it('should insert a value again after it was deleted', () => {
       const bst = new BinarySearchTree<number>();
-      bst.insert(5);
-      bst.insert(5);
-      expect(bst.has(5)).toBe(true);
-    });
-
-    it('should delete only one occurrence of a duplicate', () => {
-      const bst = new BinarySearchTree<number>();
-      bst.insert(10);
-      bst.insert(5);
-      bst.insert(10);
+      for (const v of [10, 5, 15]) bst.insert(v);
 
       expect(bst.delete(10)).toBe(true);
-      expect(bst.size).toBe(2);
-      expect(bst.has(10)).toBe(true); // second 10 is still there
+      expect(bst.has(10)).toBe(false);
+      expect(bst.insert(10)).toBe(true);
+      expect(bst.size).toBe(3);
+      expect(bst.inorder()).toEqual([5, 10, 15]);
+    });
+
+    it('should return strictly greater successors and strictly smaller predecessors', () => {
+      const bst = new BinarySearchTree<number>();
+      for (const v of [10, 5, 10, 12, 5]) bst.insert(v);
+
+      expect(bst.inorder()).toEqual([5, 10, 12]);
+      expect(bst.successor(10)).toBe(12);
+      expect(bst.predecessor(10)).toBe(5);
     });
   });
 
@@ -352,7 +380,7 @@ describe('BinarySearchTree', () => {
 
     it('should delete where successor is not immediate right child', () => {
       const bst = new BinarySearchTree<number>();
-      // Build tree where successor of root (15) has its own right child
+      // Build tree where successor of root (15) has no right child
       bst.insert(15);
       bst.insert(5);
       bst.insert(20);
@@ -366,6 +394,60 @@ describe('BinarySearchTree', () => {
       expect(bst.delete(15)).toBe(true);
       const sorted = bst.inorder();
       expect(sorted).toEqual([5, 16, 18, 19, 20, 25]);
+      expect(bst.preorder()).toEqual([16, 5, 20, 18, 19, 25]);
+      expectConsistentParents(bst);
+    });
+
+    it('should reproduce the deletion trace from the book', () => {
+      /*
+       *        15
+       *       /  \
+       *      5    20
+       *          /  \
+       *        18    25
+       *       /  \
+       *     16    19
+       *       \
+       *        17
+       */
+      const bst = new BinarySearchTree<number>();
+      for (const v of [15, 5, 20, 18, 25, 16, 19, 17]) bst.insert(v);
+      expect(bst.preorder()).toEqual([15, 5, 20, 18, 16, 17, 19, 25]);
+
+      // Case 3b: successor 16 lies deeper; its right child 17 takes its place
+      expect(bst.delete(15)).toBe(true);
+      expect(bst.preorder()).toEqual([16, 5, 20, 18, 17, 19, 25]);
+      expect(bst.search(16)!.parent).toBeNull();
+      expect(bst.search(17)!.parent).toBe(bst.search(18));
+      expectConsistentParents(bst);
+
+      // Case 3a: successor 25 is the right child of 20
+      expect(bst.delete(20)).toBe(true);
+      expect(bst.preorder()).toEqual([16, 5, 25, 18, 17, 19]);
+      expectConsistentParents(bst);
+
+      // Case 2b: 25 has only a left child, 18 moves up
+      expect(bst.delete(25)).toBe(true);
+      expect(bst.preorder()).toEqual([16, 5, 18, 17, 19]);
+      expectConsistentParents(bst);
+
+      // Case 1: 5 is a leaf
+      expect(bst.delete(5)).toBe(true);
+      expect(bst.preorder()).toEqual([16, 18, 17, 19]);
+      expect(bst.size).toBe(4);
+      expectConsistentParents(bst);
+    });
+
+    it('should keep the nodes it does not delete, with their values', () => {
+      const bst = new BinarySearchTree<number>();
+      for (const v of [15, 5, 20, 18, 25, 16, 19, 17]) bst.insert(v);
+      const node16 = bst.search(16)!;
+
+      bst.delete(15);
+      // The successor node itself moved to the root; no value was copied
+      expect(bst.search(16)).toBe(node16);
+      expect(node16.value).toBe(16);
+      expect(node16.parent).toBeNull();
     });
   });
 
@@ -429,6 +511,17 @@ describe('BinarySearchTree', () => {
       expect(bst.height()).toBe(2);
     });
 
+    it('should match the insertion examples from the book', () => {
+      const balanced = new BinarySearchTree<number>();
+      for (const v of [10, 5, 15, 3, 7, 12, 20]) balanced.insert(v);
+      expect(balanced.preorder()).toEqual([10, 5, 3, 7, 15, 12, 20]);
+      expect(balanced.height()).toBe(2);
+
+      const sorted = new BinarySearchTree<number>();
+      for (const v of [3, 5, 7, 10, 12, 15, 20]) sorted.insert(v);
+      expect(sorted.height()).toBe(6);
+    });
+
     it('should be n-1 for a skewed tree of n nodes', () => {
       const bst = new BinarySearchTree<number>();
       for (let i = 1; i <= 10; i++) bst.insert(i);
@@ -472,12 +565,11 @@ describe('BinarySearchTree', () => {
       }
       for (const v of values) bst.insert(v);
 
-      expect(bst.size).toBe(1000);
+      // Repeated random values are stored once
+      expect(bst.size).toBe(new Set(values).size);
 
       const sorted = bst.inorder();
-      for (let i = 1; i < sorted.length; i++) {
-        expect(sorted[i]).toBeGreaterThanOrEqual(sorted[i - 1]);
-      }
+      expect(sorted).toEqual([...new Set(values)].sort((a, b) => a - b));
     });
 
     it('should handle many insertions and deletions', () => {
@@ -497,6 +589,7 @@ describe('BinarySearchTree', () => {
       for (let i = 0; i < remaining.length; i++) {
         expect(remaining[i]).toBe(i * 2 + 1);
       }
+      expectConsistentParents(bst);
     });
   });
 });

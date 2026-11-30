@@ -58,6 +58,20 @@ describe('minCoinChange', () => {
     expect(result.minCoins).toBe(1);
     expect(result.coins).toEqual([10]);
   });
+
+  it('reproduces the book table for [1, 5, 6] and amounts 0..11', () => {
+    const amounts = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+    const results = amounts.map((i) => minCoinChange([1, 5, 6], i));
+    expect(results.map((r) => r.minCoins)).toEqual([
+      0, 1, 2, 3, 4, 1, 1, 2, 3, 4, 2, 2,
+    ]);
+    // The first coin of the backtracked list is parent[i].
+    expect(results.slice(1).map((r) => r.coins[0])).toEqual([
+      1, 1, 1, 1, 5, 6, 1, 1, 1, 5, 5,
+    ]);
+    expect(results[10]!.coins).toEqual([5, 5]);
+    expect(results[11]!.coins).toEqual([5, 6]);
+  });
 });
 
 describe('countCoinChange', () => {
@@ -97,7 +111,28 @@ describe('countCoinChange', () => {
 
   it('counts ways for larger amount', () => {
     // Amount 10 with [2, 5, 3, 6]:
-    // 2+2+2+2+2, 2+2+3+3, 2+2+6, 2+3+5, 5+5, 4×... let's verify computationally
+    // 2+2+2+2+2, 2+2+3+3, 2+2+6, 2+3+5, 5+5 → 5 ways
     expect(countCoinChange([2, 5, 3, 6], 10)).toBe(5);
+  });
+
+  it('reproduces the book table: dp after each pass for [1, 2, 5]', () => {
+    // After the pass for the t-th coin, dp[i] is the count using the first t coins.
+    const denominations = [1, 2, 5];
+    const rows = [0, 1, 2, 3].map((t) =>
+      [0, 1, 2, 3, 4, 5].map((i) =>
+        countCoinChange(denominations.slice(0, t), i),
+      ),
+    );
+    expect(rows).toEqual([
+      [1, 0, 0, 0, 0, 0],
+      [1, 1, 1, 1, 1, 1],
+      [1, 1, 2, 2, 3, 3],
+      [1, 1, 2, 2, 3, 4],
+    ]);
+  });
+
+  it('counts combinations, not orderings (book example [1, 2], amount 3)', () => {
+    // 1+1+1 and 1+2; the ordering 2+1 is not counted separately.
+    expect(countCoinChange([1, 2], 3)).toBe(2);
   });
 });

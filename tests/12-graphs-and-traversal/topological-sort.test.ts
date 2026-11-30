@@ -4,6 +4,7 @@ import {
   topologicalSortKahn,
   topologicalSortDFS,
 } from '../../src/12-graphs-and-traversal/topological-sort';
+import { dfs } from '../../src/12-graphs-and-traversal/dfs';
 
 /**
  * Build a classic DAG (dressing order from CLRS):
@@ -130,6 +131,92 @@ describe('Topological Sort', () => {
       });
     });
   }
+
+  describe('trace in the book', () => {
+    // Chapter 12, "Topological sort": the edges are added in the order the
+    // book lists them, top to bottom.
+    function buildBookDressingDAG(): Graph<string> {
+      const g = new Graph<string>(true);
+      g.addEdge('undershorts', 'pants');
+      g.addEdge('pants', 'shoes');
+      g.addEdge('pants', 'belt');
+      g.addEdge('belt', 'jacket');
+      g.addEdge('shirt', 'belt');
+      g.addEdge('shirt', 'tie');
+      g.addEdge('tie', 'jacket');
+      g.addEdge('socks', 'shoes');
+      g.addVertex('watch');
+      return g;
+    }
+
+    it("should reproduce Kahn's algorithm", () => {
+      const g = buildBookDressingDAG();
+      expect(g.getVertices()).toEqual([
+        'undershorts',
+        'pants',
+        'shoes',
+        'belt',
+        'jacket',
+        'shirt',
+        'tie',
+        'socks',
+        'watch',
+      ]);
+      expect(topologicalSortKahn(g)).toEqual([
+        'undershorts',
+        'shirt',
+        'socks',
+        'watch',
+        'pants',
+        'tie',
+        'shoes',
+        'belt',
+        'jacket',
+      ]);
+    });
+
+    it('should reproduce the DFS-based sort and its time stamps', () => {
+      const g = buildBookDressingDAG();
+      const { discovery, finish } = dfs(g);
+      expect(Object.fromEntries(discovery)).toEqual({
+        undershorts: 0,
+        pants: 1,
+        shoes: 2,
+        belt: 4,
+        jacket: 5,
+        shirt: 10,
+        tie: 11,
+        socks: 14,
+        watch: 16,
+      });
+      expect(Object.fromEntries(finish)).toEqual({
+        shoes: 3,
+        jacket: 6,
+        belt: 7,
+        pants: 8,
+        undershorts: 9,
+        tie: 12,
+        shirt: 13,
+        socks: 15,
+        watch: 17,
+      });
+      const byDecreasingFinish = [...finish]
+        .sort((a, b) => b[1] - a[1])
+        .map(([v]) => v);
+      expect(topologicalSortDFS(g)).toEqual(byDecreasingFinish);
+      expect(byDecreasingFinish).toEqual([
+        'watch',
+        'socks',
+        'shirt',
+        'tie',
+        'undershorts',
+        'pants',
+        'belt',
+        'jacket',
+        'shoes',
+      ]);
+    });
+  });
 
   it('both algorithms should agree on validity', () => {
     const g = buildDressingDAG();

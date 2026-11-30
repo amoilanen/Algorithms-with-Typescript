@@ -8,7 +8,11 @@ import type { ShortestPathResult } from './dijkstra';
  * negative-weight cycle is reachable from the source.
  */
 export interface BellmanFordResult<T> extends ShortestPathResult<T> {
-  /** `true` if a negative-weight cycle is reachable from the source. */
+  /**
+   * `true` if a negative-weight cycle is reachable from the source. In that
+   * case the distances of vertices reachable from the cycle are meaningless,
+   * and `parent` may contain a cycle, so do not pass it to `reconstructPath`.
+   */
   hasNegativeCycle: boolean;
 }
 
@@ -22,7 +26,7 @@ export interface BellmanFordResult<T> extends ShortestPathResult<T> {
  * can still be relaxed after V-1 passes, a negative-weight cycle exists.
  *
  * ### Complexity
- * - Time:  O(V * E)
+ * - Time:  O(V * (V + E)), which is O(V * E) when every vertex is reachable
  * - Space: O(V)
  *
  * @param graph   A **directed** weighted graph.

@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 350" font-family="'Segoe UI', Arial, sans-serif">
+  <defs>
+    <marker id="ch15-arrow" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#475569" />
+    </marker>
+  </defs>
+
+  <!-- Background -->
+  <rect width="720" height="350" fill="#fafafa" rx="8" />
+
+  <!-- ===== Caption ===== -->
+  <text x="360" y="24" text-anchor="middle" font-size="13" fill="#475569" font-style="italic">
+    Numbers on the edges are capacities. The dashed line is the minimum cut found at the end of the trace.
+  </text>
+
+  <!-- ===== The two sides of the minimum cut ===== -->
+  <!-- S = {s, v1, v2, v4} -->
+  <path d="M 12 40 L 360 40 L 360 180 L 545 180 L 545 338 L 12 338 Z" fill="#dbeafe" fill-opacity="0.45" />
+  <!-- T = {v3, t} -->
+  <path d="M 360 40 L 708 40 L 708 338 L 545 338 L 545 180 L 360 180 Z" fill="#fef3c7" fill-opacity="0.6" />
+  <!-- the cut itself -->
+  <path d="M 360 40 L 360 180 L 545 180 L 545 338" fill="none" stroke="#b91c1c" stroke-width="2" stroke-dasharray="7 5" />
+  <text x="30" y="66" font-size="16" font-weight="bold" fill="#1e40af">S</text>
+  <text x="684" y="66" font-size="16" font-weight="bold" fill="#92400e">T</text>
+
+  <!-- ===== Edges (drawn before the vertices) ===== -->
+  <g stroke="#475569" stroke-width="2" marker-end="url(#ch15-arrow)">
+    <!-- s -> v1 (16) -->
+    <line x1="99" y1="183.8" x2="231" y2="106.2" />
+    <!-- s -> v2 (13) -->
+    <line x1="99" y1="206.2" x2="231" y2="283.8" />
+    <!-- v1 -> v3 (12) -->
+    <line x1="272" y1="95" x2="448" y2="95" />
+    <!-- v2 -> v4 (14) -->
+    <line x1="272" y1="295" x2="448" y2="295" />
+    <!-- v3 -> t (20) -->
+    <line x1="489" y1="106.2" x2="621" y2="183.8" />
+    <!-- v4 -> t (4) -->
+    <line x1="489" y1="283.8" x2="621" y2="206.2" />
+    <!-- v4 -> v3 (7) -->
+    <line x1="470" y1="273" x2="470" y2="117" />
+    <!-- v3 -> v2 (9) -->
+    <line x1="453.7" y1="109.8" x2="266.3" y2="280.2" />
+    <!-- v1 -> v2 (4) -->
+    <line x1="240" y1="114.6" x2="240" y2="275.4" />
+    <!-- v2 -> v1 (10) -->
+    <line x1="260" y1="275.4" x2="260" y2="114.6" />
+  </g>
+
+  <!-- ===== Capacities ===== -->
+  <g font-size="15" font-weight="bold" fill="#1e293b" text-anchor="middle">
+    <text x="152" y="134">16</text>
+    <text x="150" y="260">13</text>
+    <text x="318" y="86">12</text>
+    <text x="360" y="320">14</text>
+    <text x="568" y="134">20</text>
+    <text x="572" y="260">4</text>
+    <text x="484" y="232">7</text>
+    <text x="346" y="234">9</text>
+    <text x="226" y="200">4</text>
+    <text x="278" y="200">10</text>
+  </g>
+
+  <!-- ===== Vertices ===== -->
+  <g stroke="#1e40af" stroke-width="2" fill="#ffffff">
+    <circle cx="80" cy="195" r="22" />
+    <circle cx="250" cy="95" r="22" />
+    <circle cx="250" cy="295" r="22" />
+    <circle cx="470" cy="95" r="22" />
+    <circle cx="470" cy="295" r="22" />
+    <circle cx="640" cy="195" r="22" />
+  </g>
+  <g font-size="16" font-weight="bold" fill="#1e3a8a" text-anchor="middle">
+    <text x="80" y="201">s</text>
+    <text x="250" y="101">v1</text>
+    <text x="250" y="301">v2</text>
+    <text x="470" y="101">v3</text>
+    <text x="470" y="301">v4</text>
+    <text x="640" y="201">t</text>
+  </g>
+</svg>

@@ -9,7 +9,7 @@
  * (fixing the starting city to avoid counting rotations). This is feasible
  * only for very small n (roughly n ≤ 12).
  *
- * Time complexity:  O(n!) — (n-1)! permutations, each costing O(n) to evaluate.
+ * Time complexity:  Θ(n!) — (n-1)! permutations, each costing Θ(n) to evaluate.
  * Space complexity: O(n) for the current permutation and best tour.
  *
  * @module
@@ -36,7 +36,8 @@ export interface TSPResult {
  * Solve the TSP by brute-force enumeration of all permutations.
  *
  * Fixes city 0 as the starting point and generates all (n-1)! permutations
- * of the remaining cities using Heap's algorithm.
+ * of the remaining cities using a variant of Heap's algorithm. Among tours of
+ * equal cost, returns the first one generated.
  *
  * @param dist - An n×n distance matrix. `dist[i][j]` is the cost from city i to city j.
  * @returns A {@link TSPResult} with the optimal tour and its total distance.
@@ -67,14 +68,6 @@ export function tspBruteForce(dist: DistanceMatrix): TSPResult {
     return { tour: [0], distance: 0 };
   }
 
-  // Two cities: only one tour.
-  if (n === 2) {
-    return {
-      tour: [0, 1],
-      distance: dist[0]![1]! + dist[1]![0]!,
-    };
-  }
-
   // Fix city 0 as start; permute the remaining cities.
   const remaining = Array.from({ length: n - 1 }, (_, i) => i + 1);
 
@@ -82,7 +75,7 @@ export function tspBruteForce(dist: DistanceMatrix): TSPResult {
   let bestTour: number[] = [];
 
   /**
-   * Evaluate the cost of the tour: 0 → remaining[0] → ... → remaining[k-1] → 0.
+   * Evaluate the cost of the tour: 0 → perm[0] → ... → perm[perm.length-1] → 0.
    */
   function tourCost(perm: number[]): number {
     let cost = dist[0]![perm[0]!]!;
@@ -94,7 +87,10 @@ export function tspBruteForce(dist: DistanceMatrix): TSPResult {
   }
 
   /**
-   * Generate all permutations using Heap's algorithm and evaluate each.
+   * Generate every order of arr[0..size), leaving arr[size..] alone, and
+   * evaluate the tour for each (a variant of Heap's algorithm). On return,
+   * arr[0..size) is in its original order if size is odd, and rotated right
+   * by one position if size is even.
    */
   function heapPermute(arr: number[], size: number): void {
     if (size === 1) {

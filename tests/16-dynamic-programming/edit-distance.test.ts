@@ -31,6 +31,34 @@ describe('editDistance', () => {
     expect(result.distance).toBe(3);
   });
 
+  it('reproduces the book example: table and edit script', () => {
+    const a = 'kitten';
+    const b = 'sitting';
+    const table = [...Array(a.length + 1).keys()].map((i) =>
+      [...Array(b.length + 1).keys()].map(
+        (j) => editDistance(a.slice(0, i), b.slice(0, j)).distance,
+      ),
+    );
+    expect(table).toEqual([
+      [0, 1, 2, 3, 4, 5, 6, 7],
+      [1, 1, 2, 3, 4, 5, 6, 7],
+      [2, 2, 1, 2, 3, 4, 5, 6],
+      [3, 3, 2, 1, 2, 3, 4, 5],
+      [4, 4, 3, 2, 1, 2, 3, 4],
+      [5, 5, 4, 3, 2, 2, 3, 4],
+      [6, 6, 5, 4, 3, 3, 2, 3],
+    ]);
+    expect(editDistance(a, b).operations).toEqual([
+      { op: 'substitute', charA: 'k', charB: 's', indexA: 0, indexB: 0 },
+      { op: 'match', charA: 'i', charB: 'i', indexA: 1, indexB: 1 },
+      { op: 'match', charA: 't', charB: 't', indexA: 2, indexB: 2 },
+      { op: 'match', charA: 't', charB: 't', indexA: 3, indexB: 3 },
+      { op: 'substitute', charA: 'e', charB: 'i', indexA: 4, indexB: 4 },
+      { op: 'match', charA: 'n', charB: 'n', indexA: 5, indexB: 5 },
+      { op: 'insert', charB: 'g', indexA: 6, indexB: 6 },
+    ]);
+  });
+
   it('computes saturday → sunday = 3', () => {
     const result = editDistance('saturday', 'sunday');
     expect(result.distance).toBe(3);

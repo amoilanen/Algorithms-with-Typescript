@@ -8,12 +8,12 @@
  *
  * The greedy algorithm repeatedly selects the subset that covers the most
  * uncovered elements. It achieves an approximation ratio of
- * $H(n) \leq \ln n + 1$, where $H(n)$ is the $n$-th harmonic number
+ * $H_n \leq \ln n + 1$, where $H_n$ is the $n$-th harmonic number
  * and $n = |U|$ is the universe size.
  *
- * Time complexity:  O(|U| * |S| * max_set_size) in the worst case,
- *                   where |S| is the number of subsets.
- * Space complexity: O(|U| + |S| * max_set_size)
+ * Time complexity:  O(min(|U|, |S|) * N), where |S| is the number of
+ *                   subsets and N is the sum of their sizes.
+ * Space complexity: O(|U| + |S|) besides the input.
  *
  * @module
  */
@@ -34,15 +34,17 @@ export interface SetCoverResult<T> {
  * Compute a greedy approximate set cover.
  *
  * At each step, the subset covering the most currently-uncovered elements
- * is selected. This continues until all elements are covered.
+ * is selected (ties go to the lowest index). This continues until all
+ * elements are covered.
  *
  * ### Approximation ratio
- * The greedy algorithm produces a cover of size at most $H(\max_i |S_i|)$
- * times the optimal, where $H(k) = 1 + 1/2 + \cdots + 1/k \leq \ln k + 1$.
+ * The greedy algorithm produces a cover of size at most $H_d$ times the
+ * optimal, where $d = \max_i |S_i|$ and
+ * $H_d = 1 + 1/2 + \cdots + 1/d \leq \ln d + 1$.
  *
  * ### Complexity
- * - Time:  O(|U| * |S| * max_set_size) worst case
- * - Space: O(|U| + total elements across all sets)
+ * - Time:  O(min(|U|, |S|) * N), where N is the sum of the subset sizes
+ * - Space: O(|U| + |S|) besides the input
  *
  * @param universe  The universe of elements to cover.
  * @param subsets   A collection of subsets of the universe.
@@ -60,7 +62,6 @@ export function setCover<T>(
   const uncovered = new Set<T>(universe);
   const selectedIndices: number[] = [];
   const selectedSets: ReadonlySet<T>[] = [];
-  const used = new Set<number>();
 
   while (uncovered.size > 0) {
     // Find the subset covering the most uncovered elements.
@@ -68,8 +69,6 @@ export function setCover<T>(
     let bestCount = 0;
 
     for (let i = 0; i < subsets.length; i++) {
-      if (used.has(i)) continue;
-
       let count = 0;
       for (const elem of subsets[i]!) {
         if (uncovered.has(elem)) count++;
@@ -81,7 +80,8 @@ export function setCover<T>(
       }
     }
 
-    if (bestIndex === -1 || bestCount === 0) {
+    // No subset contains an uncovered element.
+    if (bestIndex === -1) {
       throw new Error(
         'Subsets do not cover the entire universe; ' +
           `${uncovered.size} element(s) remain uncovered`,
@@ -89,7 +89,6 @@ export function setCover<T>(
     }
 
     // Select this subset.
-    used.add(bestIndex);
     selectedIndices.push(bestIndex);
     selectedSets.push(subsets[bestIndex]!);
 

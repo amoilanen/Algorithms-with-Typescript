@@ -29,9 +29,9 @@ export function topologicalSortKahn<T>(graph: Graph<T>): T[] | null {
   for (const v of vertices) {
     inDeg.set(v, 0);
   }
-  for (const v of vertices) {
-    for (const [u] of graph.getNeighbors(v)) {
-      inDeg.set(u, (inDeg.get(u) ?? 0) + 1);
+  for (const u of vertices) {
+    for (const [v] of graph.getNeighbors(u)) {
+      inDeg.set(v, inDeg.get(v)! + 1);
     }
   }
 
@@ -68,7 +68,8 @@ export function topologicalSortKahn<T>(graph: Graph<T>): T[] | null {
  *
  * ### Complexity
  * - Time:  O(V + E)
- * - Space: O(V)
+ * - Space: O(V + E), because every running call of `visit` holds the copy of
+ *   its neighbor list that `getNeighbors` returned.
  *
  * @param graph  A **directed** graph.
  * @returns A topological ordering of the vertices, or `null` if the graph

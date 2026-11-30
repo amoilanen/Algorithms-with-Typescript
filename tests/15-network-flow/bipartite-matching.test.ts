@@ -75,19 +75,11 @@ describe('bipartiteMatching', () => {
     expect(result.matches).toEqual([[1, 'A']]);
   });
 
-  it('finds maximum matching when augmenting paths are needed', () => {
-    // Classic example requiring augmenting path rerouting.
-    //
-    // L = {1, 2, 3}
-    // R = {A, B, C}
+  it('finds the only perfect matching', () => {
+    // L = {1, 2, 3}, R = {A, B, C}
     // Edges: 1-A, 2-A, 2-B, 3-B, 3-C
     //
-    // Greedy might match 1-A, 2-B leaving 3 unmatched.
-    // But the maximum matching is 3: 1-A, 2-B, 3-C  or  2-A, 3-B, ... etc.
-    // Actually: 1-A, 2-B, 3-C has size 3.
-    // Without rerouting: 1-A, then 2 can only go to A or B.
-    //   If 2→A conflicts with 1→A, must reroute: 1→A switched, 2→A, 1→? No.
-    //   Better: 1→A, 2→B, 3→C = perfect matching.
+    // Vertex 1 can only take A, so 2 must take B and 3 must take C.
     const result = bipartiteMatching(
       [1, 2, 3],
       ['A', 'B', 'C'],
@@ -101,6 +93,34 @@ describe('bipartiteMatching', () => {
     );
 
     expect(result.size).toBe(3);
+    expect(result.matches).toEqual([
+      [1, 'A'],
+      [2, 'B'],
+      [3, 'C'],
+    ]);
+  });
+
+  it('reproduces the worker-job example of the chapter', () => {
+    // A greedy assignment in input order (Alice-Job 1, Carol-Job 2) leaves
+    // Bob unmatched; the third augmenting path reassigns Alice and Carol.
+    const result = bipartiteMatching(
+      ['Alice', 'Bob', 'Carol'],
+      ['Job 1', 'Job 2', 'Job 3'],
+      [
+        ['Alice', 'Job 1'],
+        ['Alice', 'Job 2'],
+        ['Bob', 'Job 1'],
+        ['Carol', 'Job 2'],
+        ['Carol', 'Job 3'],
+      ],
+    );
+
+    expect(result.size).toBe(3);
+    expect(result.matches).toEqual([
+      ['Alice', 'Job 2'],
+      ['Bob', 'Job 1'],
+      ['Carol', 'Job 3'],
+    ]);
   });
 
   it('correctly finds matching when rerouting is essential', () => {

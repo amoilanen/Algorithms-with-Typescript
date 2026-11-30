@@ -30,6 +30,15 @@ describe('hasDirectedCycle', () => {
     expect(hasDirectedCycle(g)).toBe(true);
   });
 
+  it('should not mistake an edge to a finished vertex for a cycle', () => {
+    // Example in the book: 3→2 is a cross edge, 2 is black when 3 scans it.
+    const g = new Graph<number>(true);
+    g.addEdge(1, 2);
+    g.addEdge(1, 3);
+    g.addEdge(3, 2);
+    expect(hasDirectedCycle(g)).toBe(false);
+  });
+
   it('should return false for a single vertex', () => {
     const g = new Graph<number>(true);
     g.addVertex(1);

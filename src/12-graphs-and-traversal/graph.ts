@@ -12,14 +12,18 @@ import type { Edge } from '../types';
  * |----------------|---------------|
  * | addVertex      | O(1)          |
  * | addEdge        | O(1)          |
- * | removeVertex   | O(V + E)      |
+ * | removeVertex   | O(V)          |
  * | removeEdge     | O(1)          |
  * | hasVertex      | O(1)          |
  * | hasEdge        | O(1)          |
- * | getNeighbors   | O(1)          |
+ * | getNeighbors   | O(1 + deg(v)) |
  * | getEdgeWeight  | O(1)          |
  * | getVertices    | O(V)          |
  * | getEdges       | O(V + E)      |
+ *
+ * The bounds are expected (amortized for insertions and deletions), because
+ * they rest on `Map`, a hash table. `getNeighbors` copies the neighbor map
+ * into a new array; deg(v) is the out-degree in a directed graph.
  */
 export class Graph<T> {
   /** Adjacency list: vertex → (neighbor → weight). */
@@ -182,9 +186,9 @@ export class Graph<T> {
  * | hasEdge        | O(1)   |
  * | getEdgeWeight  | O(1)   |
  * | getNeighbors   | O(V)   |
- * | addVertex      | O(V)   |
- * | removeVertex   | O(V²)  |
  * | space          | O(V²)  |
+ *
+ * The number of vertices is fixed when the matrix is created.
  */
 export class GraphMatrix {
   private matrix: number[][];

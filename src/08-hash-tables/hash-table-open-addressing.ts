@@ -1,10 +1,13 @@
 /** Probing strategy for collision resolution. */
 export type ProbingStrategy = 'linear' | 'double-hashing';
 
-/** When load factor exceeds this threshold, the table doubles in size. */
+/**
+ * When live entries plus tombstones reach this fraction of the slots, the
+ * table is rebuilt.
+ */
 const MAX_LOAD_FACTOR = 0.5;
 
-/** Minimum capacity (must be > 0). */
+/** Default initial number of slots. */
 const DEFAULT_CAPACITY = 16;
 
 /**
@@ -27,8 +30,7 @@ type BucketEntry<K, V> = Slot<K, V> | typeof TOMBSTONE | undefined;
  */
 function primaryHash(key: unknown): number {
   if (typeof key === 'number') {
-    const n = Object.is(key, -0) ? 0 : key;
-    let h = (n | 0) ^ ((n >>> 16) | 0);
+    let h = (key | 0) ^ ((key >>> 16) | 0);
     h = Math.imul(h ^ (h >>> 13), 0x45d9f3b);
     h = h ^ (h >>> 16);
     return h >>> 0;
@@ -50,8 +52,7 @@ function primaryHash(key: unknown): number {
 function secondaryHash(key: unknown, capacity: number): number {
   let h: number;
   if (typeof key === 'number') {
-    const n = Object.is(key, -0) ? 0 : key;
-    h = Math.imul((n | 0) ^ 0x27d4eb2d, 0x165667b1);
+    h = Math.imul((key | 0) ^ 0x27d4eb2d, 0x165667b1);
     h = h ^ (h >>> 15);
   } else {
     const s = typeof key === 'string' ? key : String(key);
@@ -86,14 +87,17 @@ function nextPowerOf2(n: number): number {
  *     more hash computations.
  *
  * The table uses tombstones for lazy deletion so that probe sequences
- * are not broken. When the load factor (counting tombstones) exceeds 0.5,
- * the table is rebuilt to clear tombstones and restore performance.
+ * are not broken. When the load factor (counting tombstones) has reached 0.5
+ * before an insertion, the table is rebuilt without tombstones: at double the
+ * size if live entries are at least half of the load, at the same size
+ * otherwise.
  *
  * Time complexity (expected, assuming a good hash function):
  *   - get / set / delete:  O(1)
  *   - Worst case (all keys collide):  O(n)
  *
- * Space complexity: O(n)
+ * Space complexity: O(m) for m slots, where m stays within a constant factor
+ * of the largest number of entries the table has held.
  */
 export class HashTableOpenAddressing<K, V> implements Iterable<[K, V]> {
   private slots: BucketEntry<K, V>[];
@@ -130,9 +134,12 @@ export class HashTableOpenAddressing<K, V> implements Iterable<[K, V]> {
    * Returns the previous value if the key already existed, or undefined.
    */
   set(key: K, value: V): V | undefined {
-    // Resize when live entries + tombstones exceed load factor
+    // Rebuild when live entries + tombstones reach the load factor
     if ((this.count + this.tombstoneCount) / this.slots.length >= MAX_LOAD_FACTOR) {
-      this.rebuild(this.slots.length * 2);
+      // Grow only if live entries are at least half of the load; otherwise a
+      // rebuild at the same size is enough, since it clears all tombstones
+      const grow = this.count >= this.tombstoneCount;
+      this.rebuild(grow ? this.slots.length * 2 : this.slots.length);
     }
 
     const cap = this.slots.length;

@@ -215,6 +215,43 @@ describe('HashTableChaining', () => {
     expect(ht.loadFactor).toBe(2 / 8);
   });
 
+  it('should reproduce the trace from the book (toy hash h(k) = k mod m)', () => {
+    const ht = new HashTableChaining<number, string>(8);
+    // The book's trace uses h(k) = k mod m so that buckets can be checked by
+    // hand; substitute that hash for the real one on this instance.
+    Object.defineProperty(ht, 'bucketIndex', {
+      value: (k: number) => k % ht.capacity,
+    });
+
+    expect(ht.set(5, 'a')).toBeUndefined();
+    expect(ht.set(13, 'b')).toBeUndefined();
+    expect(ht.set(3, 'c')).toBeUndefined();
+    // Iteration walks bucket 3, then bucket 5 from the head: 13 -> 5
+    expect([...ht]).toEqual([
+      [3, 'c'],
+      [13, 'b'],
+      [5, 'a'],
+    ]);
+
+    expect(ht.set(5, 'd')).toBe('a');
+    expect(ht.size).toBe(3);
+    expect(ht.delete(13)).toBe(true);
+    expect([...ht]).toEqual([
+      [3, 'c'],
+      [5, 'd'],
+    ]);
+    expect(ht.size).toBe(2);
+    expect(ht.capacity).toBe(8);
+  });
+
+  it('should keep the load factor at most 0.75 with the default capacity', () => {
+    const ht = new HashTableChaining<number, number>();
+    for (let i = 0; i < 1000; i++) {
+      ht.set(i, i);
+      expect(ht.loadFactor).toBeLessThanOrEqual(0.75);
+    }
+  });
+
   it('should handle string values with special characters', () => {
     const ht = new HashTableChaining<string, string>();
     ht.set('emoji', '🚀');

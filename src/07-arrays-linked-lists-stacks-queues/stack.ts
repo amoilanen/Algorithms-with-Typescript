@@ -15,7 +15,16 @@ export interface IStack<T> {
 }
 
 /**
- * A generic stack implemented with a linked structure for O(1) push/pop.
+ * A node in the stack's internal linked list.
+ */
+interface StackNode<T> {
+  value: T;
+  next: StackNode<T> | null;
+}
+
+/**
+ * A generic stack implemented with a singly linked list for O(1) push/pop.
+ * The head node is the top of the stack.
  *
  * Time complexity:
  *   - push: O(1)
@@ -25,7 +34,7 @@ export interface IStack<T> {
  * Space complexity: O(n)
  */
 export class Stack<T> implements IStack<T>, Iterable<T> {
-  private head: { value: T; next: { value: T; next: unknown } | null } | null = null;
+  private head: StackNode<T> | null = null;
   private length = 0;
 
   /** The number of elements in the stack. */
@@ -48,7 +57,7 @@ export class Stack<T> implements IStack<T>, Iterable<T> {
   pop(): T | undefined {
     if (this.head === null) return undefined;
     const value = this.head.value;
-    this.head = this.head.next as typeof this.head;
+    this.head = this.head.next;
     this.length--;
     return value;
   }
@@ -63,7 +72,7 @@ export class Stack<T> implements IStack<T>, Iterable<T> {
     let current = this.head;
     while (current !== null) {
       yield current.value;
-      current = current.next as typeof this.head;
+      current = current.next;
     }
   }
 

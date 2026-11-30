@@ -20,6 +20,14 @@
 
 - Sipser, M. *Introduction to the Theory of Computation*, 3rd edition. Cengage Learning, 2012. The standard reference for computational complexity theory, NP-completeness, and the theory of computation.
 
+## Research papers
+
+- Devroye, L. A note on the height of binary search trees. *Journal of the ACM* 33, 1986, pages 489--498. Proves that the height of a binary search tree built by inserting $n$ distinct keys in random order grows as $c \ln n$, where $c \approx 4.311$ (Chapter 9).
+
+- Reed, B. The height of a random binary search tree. *Journal of the ACM* 50, 2003, pages 306--332. Sharpens Devroye's result: the expected height of such a tree is $4.311 \ln n - 1.953 \ln \ln n + O(1)$, and its variance is bounded by a constant (Chapter 9).
+
+- Zwick, U. The smallest networks on which the Ford-Fulkerson maximum flow procedure may fail to terminate. *Theoretical Computer Science* 148, 1995, pages 165--170. Describes the smallest flow networks with irrational capacities on which the Ford-Fulkerson method, with an unlucky choice of augmenting paths, runs forever (Chapter 15).
+
 ## Online resources
 
 - MIT OpenCourseWare. *6.006 Introduction to Algorithms*. <https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/>. Lecture videos, notes, and problem sets covering the material in Parts I--IV of this book.

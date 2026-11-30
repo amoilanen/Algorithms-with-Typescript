@@ -95,6 +95,22 @@ describe('subsetSum', () => {
     }
   });
 
+  // ── Worked example of the chapter ─────────────────────────────────
+
+  it('returns the first subset in mask order (book example)', () => {
+    // Masks 0..7 are tried in order; mask 7 selects 3, 7, 1. The subset
+    // {3, 8} (mask 9) also sums to 11 but comes later.
+    expect(subsetSum([3, 7, 1, 8], 11)).toEqual({
+      found: true,
+      subset: [3, 7, 1],
+    });
+    expect(subsetSum([3, 7, 1, 8], 2)).toEqual({ found: false, subset: [] });
+  });
+
+  it('returns the empty subset first when the target is 0', () => {
+    expect(subsetSum([1, -1], 0)).toEqual({ found: true, subset: [] });
+  });
+
   // ── Guard against oversized input ─────────────────────────────────
 
   it('throws RangeError for arrays larger than 30 elements', () => {

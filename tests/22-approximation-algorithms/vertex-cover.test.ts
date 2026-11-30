@@ -125,6 +125,42 @@ describe('vertexCover', () => {
     expect(result.size).toBeLessThanOrEqual(6);
   });
 
+  // ── Worked example and tight instances from the chapter ───────────
+
+  it('reproduces the worked example of the chapter', () => {
+    //   1 --- 2
+    //   |     |
+    //   3 --- 4 --- 5
+    const g = new Graph<number>(false);
+    g.addEdge(1, 2);
+    g.addEdge(1, 3);
+    g.addEdge(2, 4);
+    g.addEdge(3, 4);
+    g.addEdge(4, 5);
+
+    // Picks (1,2), skips (1,3) and (2,4), picks (3,4), skips (4,5).
+    const result = vertexCover(g);
+    expect(result.cover).toEqual(new Set([1, 2, 3, 4]));
+    // {1, 4} is an optimal cover, so the result is exactly 2 * OPT.
+    verifyCover(g, new Set([1, 4]));
+  });
+
+  it('returns exactly 2n vertices on K_{n,n}, whatever the edge order', () => {
+    // Left side 0..n-1, right side n..2n-1. OPT = n (one whole side).
+    for (const n of [1, 2, 3, 5]) {
+      const rowByRow = new Graph<number>(false);
+      const diagonalFirst = new Graph<number>(false);
+      for (let i = 0; i < n; i++) {
+        for (let j = 0; j < n; j++) {
+          rowByRow.addEdge(i, n + j);
+          diagonalFirst.addEdge(j, n + ((i + j) % n));
+        }
+      }
+      expect(vertexCover(rowByRow).size).toBe(2 * n);
+      expect(vertexCover(diagonalFirst).size).toBe(2 * n);
+    }
+  });
+
   // ── Edge cases ─────────────────────────────────────────────────────
 
   it('returns an empty cover for a graph with no edges', () => {

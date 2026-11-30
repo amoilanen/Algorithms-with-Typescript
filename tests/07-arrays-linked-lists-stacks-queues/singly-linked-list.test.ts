@@ -219,4 +219,23 @@ describe('SinglyLinkedList', () => {
     expect(list.contains('hello')).toBe(true);
     expect(list.toArray()).toEqual(['hello', 'world']);
   });
+
+  it('should reproduce the trace from the book', () => {
+    const list = new SinglyLinkedList<number>();
+    list.append(10);
+    expect(list.toArray()).toEqual([10]);
+    list.append(20);
+    expect(list.toArray()).toEqual([10, 20]);
+    list.prepend(5);
+    expect(list.toArray()).toEqual([5, 10, 20]);
+    expect(list.size).toBe(3);
+    expect(list.removeFirst()).toBe(5);
+    expect(list.toArray()).toEqual([10, 20]);
+    expect(list.delete(20)).toBe(true);
+    expect(list.toArray()).toEqual([10]);
+    expect(list.peekBack()).toBe(10); // the tail moved back when 20 was deleted
+    list.append(30);
+    expect(list.toArray()).toEqual([10, 30]);
+    expect(list.size).toBe(2);
+  });
 });

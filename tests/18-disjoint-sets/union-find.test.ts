@@ -133,6 +133,142 @@ describe('UnionFind', () => {
     expect(uf.componentCount).toBe(1);
   });
 
+  // ── the book's trace and the invariants proved in the text ────
+
+  // The trace and the lemmas in the book are about the parent and rank maps,
+  // which are private; read them for testing only.
+  const internals = (uf: UnionFind<number>) =>
+    uf as unknown as { parent: Map<number, number>; rank: Map<number, number> };
+  const parents = (uf: UnionFind<number>) =>
+    [...internals(uf).parent.entries()].map(([x, p]) => `${x}→${p}`).join(' ');
+  const ranks = (uf: UnionFind<number>) =>
+    [...internals(uf).rank.entries()].map(([x, r]) => `${x}:${r}`).join(' ');
+
+  it('reproduces the trace from the book', () => {
+    const uf = new UnionFind<number>();
+    for (let i = 0; i < 8; i++) uf.makeSet(i);
+
+    const unions: [number, number, string, string][] = [
+      [
+        0,
+        1,
+        '0→0 1→0 2→2 3→3 4→4 5→5 6→6 7→7',
+        '0:1 1:0 2:0 3:0 4:0 5:0 6:0 7:0',
+      ],
+      [
+        2,
+        3,
+        '0→0 1→0 2→2 3→2 4→4 5→5 6→6 7→7',
+        '0:1 1:0 2:1 3:0 4:0 5:0 6:0 7:0',
+      ],
+      [
+        4,
+        5,
+        '0→0 1→0 2→2 3→2 4→4 5→4 6→6 7→7',
+        '0:1 1:0 2:1 3:0 4:1 5:0 6:0 7:0',
+      ],
+      [
+        6,
+        7,
+        '0→0 1→0 2→2 3→2 4→4 5→4 6→6 7→6',
+        '0:1 1:0 2:1 3:0 4:1 5:0 6:1 7:0',
+      ],
+      [
+        0,
+        2,
+        '0→0 1→0 2→0 3→2 4→4 5→4 6→6 7→6',
+        '0:2 1:0 2:1 3:0 4:1 5:0 6:1 7:0',
+      ],
+      [
+        4,
+        6,
+        '0→0 1→0 2→0 3→2 4→4 5→4 6→4 7→6',
+        '0:2 1:0 2:1 3:0 4:2 5:0 6:1 7:0',
+      ],
+      [
+        0,
+        4,
+        '0→0 1→0 2→0 3→2 4→0 5→4 6→4 7→6',
+        '0:3 1:0 2:1 3:0 4:2 5:0 6:1 7:0',
+      ],
+    ];
+    let components = 8;
+    for (const [x, y, parent, rank] of unions) {
+      expect(uf.union(x, y)).toBe(true);
+      components--;
+      expect(parents(uf)).toBe(parent);
+      expect(ranks(uf)).toBe(rank);
+      expect(uf.componentCount).toBe(components);
+    }
+
+    const finalRanks = ranks(uf);
+    expect(uf.find(7)).toBe(0);
+    expect(parents(uf)).toBe('0→0 1→0 2→0 3→2 4→0 5→4 6→0 7→0');
+    expect(uf.find(3)).toBe(0);
+    expect(parents(uf)).toBe('0→0 1→0 2→0 3→0 4→0 5→4 6→0 7→0');
+    // Path compression does not change ranks.
+    expect(ranks(uf)).toBe(finalRanks);
+  });
+
+  it('keeps the rank invariants of Lemma 18.2 and Corollary 18.3', () => {
+    // Deterministic pseudo-random generator (Park–Miller), so failures are
+    // reproducible.
+    let seed = 12345;
+    const random = (k: number) => {
+      seed = (seed * 48271) % 2147483647;
+      return seed % k;
+    };
+    const n = 200;
+    const uf = new UnionFind<number>();
+    for (let i = 0; i < n; i++) uf.makeSet(i);
+    const { parent, rank } = internals(uf);
+    const maxRank = Math.floor(Math.log2(n));
+    const violations: string[] = [];
+
+    for (let op = 0; op < 2000; op++) {
+      if (random(2) === 0) uf.union(random(n), random(n));
+      else uf.find(random(n));
+      if (op % 10 !== 0) continue;
+
+      const treeSize = new Map<number, number>();
+      for (let x = 0; x < n; x++) {
+        const p = parent.get(x)!;
+        // Ranks strictly increase toward the root and never exceed floor(log2 n).
+        if (p !== x && rank.get(x)! >= rank.get(p)!) {
+          violations.push(`op ${op}: rank(${x}) >= rank(parent)`);
+        }
+        if (rank.get(x)! > maxRank) violations.push(`op ${op}: rank(${x})`);
+        let root = x;
+        while (parent.get(root) !== root) root = parent.get(root)!;
+        treeSize.set(root, (treeSize.get(root) ?? 0) + 1);
+      }
+      // A root of rank r has at least 2^r nodes in its tree.
+      for (const [root, size] of treeSize) {
+        if (size < 2 ** rank.get(root)!) {
+          violations.push(`op ${op}: root ${root} has ${size} nodes`);
+        }
+      }
+    }
+    expect(violations).toEqual([]);
+    expect(uf.componentCount).toBeLessThan(n); // the sequence did merge sets
+  });
+
+  it('builds a tree of height log2(n) when equal-rank trees are merged in pairs', () => {
+    const k = 6;
+    const n = 2 ** k;
+    const uf = new UnionFind<number>();
+    for (let i = 0; i < n; i++) uf.makeSet(i);
+    // Merge pairs, then pairs of pairs, and so on; every union links two roots.
+    for (let step = 1; step < n; step *= 2) {
+      for (let i = 0; i < n; i += 2 * step) uf.union(i, i + step);
+    }
+    const { parent, rank } = internals(uf);
+    let depth = 0;
+    for (let x = n - 1; parent.get(x) !== x; x = parent.get(x)!) depth++;
+    expect(depth).toBe(k);
+    expect(rank.get(0)).toBe(k);
+  });
+
   // ── large input ───────────────────────────────────────────────
 
   it('handles a large number of elements efficiently', () => {
